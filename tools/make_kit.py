@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthesise the Monarch drum kit, run every sound through the Monarch chain, measure the results,
+"""Synthesise the BEETS beat kit, run every sound through the Monarch chain, measure the results,
 and build a demo beat.
 
     python3 tools/make_kit.py path/to/MonarchRender
@@ -10,7 +10,7 @@ import os, subprocess, sys, wave
 import numpy as np
 
 SR = 44100
-OUT = os.path.join(os.path.dirname(__file__), "..", "kits", "monarch-vol1")
+OUT = os.path.join(os.path.dirname(__file__), "..", "kits", "beets-beat-kit")
 rng = np.random.default_rng(1207)
 
 
@@ -103,6 +103,18 @@ def read_wav(path):
         ints = (raw[:, 0].astype(np.int32) | (raw[:, 1].astype(np.int32) << 8) | (raw[:, 2].astype(np.int8).astype(np.int32) << 16))
         return ints.reshape(-1, w.getnchannels()) / float(2 ** 23)
 
+# Internal sound -> (folder, file name) in the finished kit.
+NAMES = {
+    "Kick_Abyss": ("Kicks", "BEETS_Kick_Fifth"), "Kick_Dagger": ("Kicks", "BEETS_Kick_Root"), "Kick_Gate": ("Kicks", "BEETS_Kick_Borscht"),
+    "808_Shadow_C": ("808s", "BEETS_808_Ludwig_C"), "808_Reaper_C": ("808s", "BEETS_808_Moonlight_C"),
+    "Snare_Fang": ("Snares_Claps", "BEETS_Snare_Fate"), "Snare_Ash": ("Snares_Claps", "BEETS_Snare_Sonata"),
+    "Clap_Summon": ("Snares_Claps", "BEETS_Clap_Encore"),
+    "Hat_Closed_Needle": ("Hats", "BEETS_Hat_Staccato"), "Hat_Closed_Dust": ("Hats", "BEETS_Hat_Pizzicato"),
+    "Hat_Open_Veil": ("Hats", "BEETS_Hat_Open_Fermata"),
+    "Rim_Bone": ("Percs", "BEETS_Rim_Baton"), "Perc_Rune": ("Percs", "BEETS_Perc_Elise_A"), "Perc_Knock": ("Percs", "BEETS_Perc_Woodblock"),
+    "Crash_Rift": ("FX", "BEETS_Crash_Crescendo"), "FX_Riser_Arise": ("FX", "BEETS_Riser_Ode"), "FX_Impact_Domain": ("FX", "BEETS_Impact_Eroica"),
+}
+
 # Monarch settings per family: how hard each kind of sound is pushed.
 SETTINGS = {
     "Kick": "power=20 glue=35 aura=30 tilt=-0.5", "808": "power=20 glue=25 aura=45 tilt=-1.0",
@@ -134,8 +146,11 @@ def demo_beat(samples, bpm=140, bars=8):
     """Trap pattern: one row per sound, 16 steps per bar."""
     step = 60 / bpm / 4
     mix = np.zeros((int(bars * 16 * step * SR) + SR * 3, 2))
-    def hit(name, steps, gain=1.0, pan=0.0, offset=0.0):
+    def hit(name, steps, gain=1.0, pan=0.0, offset=0.0, pitch=1.0):
         s = samples[name]
+        if pitch != 1.0:   # repitch by resampling
+            idx = np.arange(0, len(s) - 1, pitch)
+            s = np.stack([np.interp(idx, np.arange(len(s)), s[:, c]) for c in range(2)], axis=1)
         for st in steps:
             i = int((st + offset) * step * SR)
             seg = s[: len(mix) - i]
@@ -155,6 +170,10 @@ def demo_beat(samples, bpm=140, bars=8):
         if late: hit("Hat_Open_Veil", [b + 6], 0.2, pan=0.3)
         if bar >= 4: hit("Perc_Rune", [b + 3, b + 9] if bar % 2 == 0 else [b + 7], 0.16, pan=-0.35)
         if bar in (3, 7): hit("Rim_Bone", [b + 14, b + 15], 0.3, pan=0.2)
+    # Opening nod to the Fifth Symphony on the bell (which sits at A): G G G Eb, then F F F D.
+    for bar, short, long in [(0, 784.0, 622.25), (1, 698.46, 587.33)]:
+        hit("Perc_Rune", [bar * 16 + 2, bar * 16 + 4, bar * 16 + 6], 0.2, pan=-0.2, pitch=short / 880.0)
+        hit("Perc_Rune", [bar * 16 + 8], 0.26, pan=-0.2, pitch=long / 880.0)
     hit("FX_Riser_Arise", [16 * 2 - 2 / step], 0.3)            # ends where the snare comes in
     hit("Crash_Rift", [32, 64], 0.25); hit("FX_Impact_Domain", [bars * 16], 0.6)
     return mix * 0.15
@@ -167,7 +186,9 @@ def main():
     rows, samples = [], {}
     for name, raw in kit().items():
         write_wav(tmp, np.concatenate([raw, np.zeros(2048)]))   # room for the limiter's look-ahead
-        path = os.path.join(OUT, name + ".wav")
+        folder, label = NAMES[name]
+        os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+        path = os.path.join(OUT, folder, label + ".wav")
         subprocess.run([render, tmp, path, "ceiling=-0.3", *SETTINGS[name.split("_")[0]].split()], check=True, stdout=subprocess.DEVNULL)
         x = read_wav(path)
         start = max(0, int(np.argmax(np.abs(x).max(axis=1) > 10 ** (-50 / 20))) - 16)   # trim leading silence
@@ -176,19 +197,19 @@ def main():
         x = x / np.max(np.abs(x)) * 10 ** (-0.5 / 20)                                   # clean gain to -0.5 dBFS
         write_wav(path, x)
         samples[name] = x
-        rows.append(analyse(name, x))
+        rows.append(analyse(label, x))
     write_wav(tmp, demo_beat(samples))
-    demo = os.path.join(OUT, "Demo_Beat_140bpm.wav")
+    demo = os.path.join(OUT, "BEETS_Demo_Beat_140bpm.wav")
     out = subprocess.run([render, tmp, demo, "glue=40", "aura=18", "width=108", "ceiling=-1", "target=-10", "--arise"], check=True, capture_output=True, text=True).stdout.strip()
     os.remove(tmp)
     d = read_wav(demo)
 
-    print(f"{'sound':20} {'sec':>5} {'peak dB':>8} {'loudest Hz':>11} {'centre Hz':>10} {'clip run':>8}")
+    print(f"{'sound':24} {'sec':>5} {'peak dB':>8} {'loudest Hz':>11} {'centre Hz':>10} {'clip run':>8}")
     ok = True
     for r in rows:
-        print(f"{r['name']:20} {r['seconds']:5.2f} {r['peak_db']:8.2f} {r['loudest_hz']:11.1f} {r['centre_hz']:10.0f} {r['flat']:8d}")
+        print(f"{r['name']:24} {r['seconds']:5.2f} {r['peak_db']:8.2f} {r['loudest_hz']:11.1f} {r['centre_hz']:10.0f} {r['flat']:8d}")
         ok &= r["peak_db"] <= -0.45 and r["peak_db"] > -6 and r["dc"] < 0.01 and r["tail_db"] < -60 and r["flat"] < 3
-    for name in ("808_Shadow_C", "808_Reaper_C"):
+    for name in ("BEETS_808_Ludwig_C", "BEETS_808_Moonlight_C"):
         hz = next(r["loudest_hz"] for r in rows if r["name"] == name)
         cents = 1200 * np.log2(hz / C2)
         print(f"{name}: fundamental {hz:.1f} Hz, {cents:+.0f} cents from C2")

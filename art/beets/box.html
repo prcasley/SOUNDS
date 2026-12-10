@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 45%,#3a0d3f 0,#12081c 55%,#07040c 100%);overflow:hidden}
+.stage{position:absolute;inset:0;perspective:2600px;display:flex;align-items:center;justify-content:center}
+.box{position:relative;width:620px;height:620px;transform-style:preserve-3d;transform:translateY(-30px) rotateY(-28deg) rotateX(4deg)}
+.face{position:absolute;top:0;height:620px}
+.front{left:0;width:620px;background:url(cover.png) center/cover;transform:translateZ(70px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+.side{left:620px;width:140px;transform-origin:left center;transform:translateZ(70px) rotateY(90deg);background:linear-gradient(90deg,#1a0b22,#2a0f33 60%,#160a1e);display:flex;align-items:center;justify-content:center}
+.side span{font:400 84px Anton,sans-serif;letter-spacing:10px;color:#fbe7f1;transform:rotate(90deg);white-space:nowrap}
+.side i{position:absolute;bottom:26px;left:0;right:0;text-align:center;font:500 15px 'JetBrains Mono',monospace;color:#ff8fc0;letter-spacing:2px;font-style:normal}
+.side b{position:absolute;top:0;left:0;right:0;height:8px;background:#e0337f}
+.shadow{position:absolute;left:50%;top:50%;width:900px;height:90px;margin:300px 0 0 -410px;background:radial-gradient(ellipse at center,rgba(0,0,0,.75),transparent 70%);filter:blur(8px)}
+.glow{position:absolute;left:50%;top:50%;width:1000px;height:1000px;margin:-520px 0 0 -500px;background:radial-gradient(circle,rgba(224,51,127,.28),transparent 62%)}
+</style></head><body><div class="glow"></div><div class="shadow"></div>
+<div class="stage"><div class="box"><div class="face front"></div><div class="face side"><b></b><span>BEETS</span><i>VOL. 1</i></div></div></div>
+</body></html>

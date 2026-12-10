@@ -64,8 +64,9 @@ Source/PluginProcessor.*  parameters and the audio chain
 Source/PluginEditor.*     the interface and its animation
 tools/SelfTest.cpp        headless check
 tools/Render.cpp          command-line renderer: WAV in, mastered WAV out
-tools/make_kit.py         builds and measures the drum kit
-kits/monarch-vol1/        Monarch Drum Kit Vol. 1 (17 one-shots and a demo beat)
+tools/make_kit.py         builds and measures the BEETS kit
+kits/beets-beat-kit/      BEETS beat kit (17 one-shots, demo beat, cover art, licence)
+art/beets/                source for the BEETS cover and box art
 DESIGN.md                 colours, type, layout and motion rules
 ```
 
