@@ -22,7 +22,7 @@ WHAT YOU GOT
                   BEETS_Riser_Ode         rising sweep
                   BEETS_Impact_Eroica     sub impact
   BEETS_Demo_Beat_140bpm.wav              every sound in a pattern, 140 BPM
-  BEETS_Cover.png                         cover art
+  BEETS_Cover.jpg                         cover art
 
 FORMAT
   17 one-shots, 44.1 kHz, 24-bit stereo WAV. Works in FL Studio, Ableton Live, Logic,
