@@ -1,0 +1,29 @@
+# Monarch: notes for agents
+
+## End goal (set by the owner, 2026-12-10)
+
+Monarch must end up usable in three ways from one audio engine:
+
+1. **DAW plugin** (VST3/AU) with the animated interface. This exists.
+2. **API call**: send audio in, get mastered audio back, so other apps and AI tools can use it.
+3. **In a browser**, including the sandboxed cloud browsers that AI apps run, with no install.
+
+Order of work: finish and approve the plugin first, then 2 and 3.
+
+## What that means for the code
+
+- Keep the audio chain independent of the editor and of plugin-host details. Nothing in the DSP may
+  depend on `PluginEditor` or on a host being present.
+- Next structural step: move the chain out of `PluginProcessor.cpp` into a plain C++ core with no JUCE
+  dependency (`Source/core/`), so the same code compiles to the plugin, a command-line renderer
+  (the basis of the API), and WebAssembly (the browser build).
+- "ARISE" (auto-master) logic currently lives in the editor timer. It must move into the core so the
+  API and browser builds get it too.
+- Parameters keep stable IDs (`power`, `tilt`, `glue`, `aura`, `width`, `ceiling`, `target`, `bypass`);
+  the API will use the same names.
+
+## Rules
+
+- Follow `DESIGN.md` for anything visual. No franchise art, names or logos.
+- Run the self-test before every commit (see README). It must print `PASS`.
+- Do not commit build output.
