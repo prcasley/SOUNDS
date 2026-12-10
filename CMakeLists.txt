@@ -1,0 +1,68 @@
+cmake_minimum_required(VERSION 3.22)
+project(Monarch VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "")
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # no VC++ redistributable needed
+
+option(MONARCH_TOOLS "Build the headless self-test / screenshot tool" OFF)
+
+# Use a local JUCE checkout if JUCE_DIR is given, otherwise download the pinned version.
+if(DEFINED JUCE_DIR)
+    add_subdirectory(${JUCE_DIR} juce EXCLUDE_FROM_ALL)
+else()
+    include(FetchContent)
+    FetchContent_Declare(juce
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 8.0.4
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(juce)
+endif()
+
+if(APPLE)
+    set(MONARCH_FORMATS VST3 AU Standalone)
+else()
+    set(MONARCH_FORMATS VST3 Standalone)
+endif()
+
+juce_add_plugin(Monarch
+    COMPANY_NAME "Monarch Audio"
+    PLUGIN_MANUFACTURER_CODE Mnar
+    PLUGIN_CODE Mnrc
+    FORMATS ${MONARCH_FORMATS}
+    PRODUCT_NAME "Monarch"
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    VST3_CATEGORIES Fx Mastering Dynamics
+    AU_MAIN_TYPE kAudioUnitType_Effect
+    COPY_PLUGIN_AFTER_BUILD FALSE)
+
+target_sources(Monarch PRIVATE
+    Source/Dsp.h
+    Source/PluginProcessor.h
+    Source/PluginProcessor.cpp
+    Source/PluginEditor.h
+    Source/PluginEditor.cpp)
+
+target_compile_definitions(Monarch PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+target_link_libraries(Monarch
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags)
+
+if(MONARCH_TOOLS)
+    juce_add_console_app(MonarchSelfTest PRODUCT_NAME "MonarchSelfTest")
+    target_sources(MonarchSelfTest PRIVATE tools/SelfTest.cpp)
+    target_include_directories(MonarchSelfTest PRIVATE Source)
+    target_link_libraries(MonarchSelfTest PRIVATE Monarch juce::juce_audio_utils juce::juce_dsp)
+endif()

@@ -1,0 +1,58 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Self-test (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMONARCH_TOOLS=ON
+          cmake --build build --target MonarchSelfTest
+      - name: Run self-test
+        run: xvfb-run -a ./build/MonarchSelfTest_artefacts/Release/MonarchSelfTest screenshot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: screenshot.png
+
+  windows:
+    name: Windows VST3
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -B build
+          cmake --build build --config Release --target Monarch_VST3 Monarch_Standalone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Monarch-Windows
+          path: |
+            build/Monarch_artefacts/Release/VST3
+            build/Monarch_artefacts/Release/Standalone
+
+  macos:
+    name: macOS VST3 + AU
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          cmake --build build --config Release --target Monarch_VST3 Monarch_AU
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Monarch-macOS
+          path: |
+            build/Monarch_artefacts/Release/VST3
+            build/Monarch_artefacts/Release/AU
