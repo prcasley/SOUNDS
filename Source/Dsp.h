@@ -69,8 +69,11 @@ struct BrickwallLimiter
         pos = minPos = neededPos = 0;
         minSum = (float) lookahead;
         held = 1.0f;
-        release = std::exp (-1.0f / (0.12f * (float) sampleRate));
+        sr = sampleRate;
+        setRelease (120.0f);
     }
+
+    void setRelease (float ms) { release = std::exp (-1.0f / (0.001f * ms * (float) sr)); }
 
     int getLatency() const { return lookahead; }
 
@@ -121,6 +124,7 @@ struct BrickwallLimiter
     std::vector<float> needed, minima;
     int lookahead = 96, pos = 0, minPos = 0, neededPos = 0;
     float minSum = 96.0f, held = 1.0f, release = 0.0f;
+    double sr = 44100.0;
 };
 
 /** Loudness estimate: K-weighting (ITU-R BS.1770 filter shapes) and a 1 s exponential integrator.

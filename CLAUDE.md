@@ -19,8 +19,10 @@ Order of work: finish and approve the plugin first, then 2 and 3.
   (the basis of the API), and WebAssembly (the browser build).
 - "ARISE" (auto-master) logic currently lives in the editor timer. It must move into the core so the
   API and browser builds get it too.
-- Parameters keep stable IDs (`power`, `tilt`, `glue`, `aura`, `width`, `ceiling`, `target`, `bypass`);
-  the API will use the same names.
+- Parameters keep stable IDs; the API will use the same names. Never rename or remove one:
+  `power`, `trim`, `low`, `tilt`, `air`, `lowcut`, `glue`, `gluemix`, `attack`, `release`, `aura`,
+  `auramode`, `width`, `monobass`, `ceiling`, `limrelease`, `target`, `bypass`.
+- Factory presets live in `Source/Presets.h`; add a column there when adding a parameter.
 
 ## Rules
 

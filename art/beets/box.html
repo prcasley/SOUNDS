@@ -1,17 +1,28 @@
 <!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 45%,#3a0d3f 0,#12081c 55%,#07040c 100%);overflow:hidden}
-.stage{position:absolute;inset:0;perspective:2600px;display:flex;align-items:center;justify-content:center}
-.box{position:relative;width:620px;height:620px;transform-style:preserve-3d;transform:translateY(-30px) rotateY(-28deg) rotateX(4deg)}
-.face{position:absolute;top:0;height:620px}
-.front{left:0;width:620px;background:url(cover.png) center/cover;transform:translateZ(70px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
-.side{left:620px;width:140px;transform-origin:left center;transform:translateZ(70px) rotateY(90deg);background:linear-gradient(90deg,#1a0b22,#2a0f33 60%,#160a1e);display:flex;align-items:center;justify-content:center}
-.side span{font:400 84px Anton,sans-serif;letter-spacing:10px;color:#fbe7f1;transform:rotate(90deg);white-space:nowrap}
-.side i{position:absolute;bottom:26px;left:0;right:0;text-align:center;font:500 15px 'JetBrains Mono',monospace;color:#ff8fc0;letter-spacing:2px;font-style:normal}
-.side b{position:absolute;top:0;left:0;right:0;height:8px;background:#e0337f}
-.shadow{position:absolute;left:50%;top:50%;width:900px;height:90px;margin:300px 0 0 -410px;background:radial-gradient(ellipse at center,rgba(0,0,0,.75),transparent 70%);filter:blur(8px)}
-.glow{position:absolute;left:50%;top:50%;width:1000px;height:1000px;margin:-520px 0 0 -500px;background:radial-gradient(circle,rgba(224,51,127,.28),transparent 62%)}
-</style></head><body><div class="glow"></div><div class="shadow"></div>
-<div class="stage"><div class="box"><div class="face front"></div><div class="face side"><b></b><span>BEETS</span><i>VOL. 1</i></div></div></div>
-</body></html>
+html,body{margin:0;height:100%;background:#07040c;overflow:hidden}
+.back{position:absolute;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 40%,#4a1150 0,#1a0a26 50%,#07040c 100%)}
+.floor{position:absolute;left:0;right:0;top:66%;bottom:0;background:linear-gradient(#150a1f,#07040c 70%)}
+.floor:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(224,51,127,.5),transparent)}
+.stage{position:absolute;inset:0;perspective:2400px;perspective-origin:50% 38%;display:flex;align-items:center;justify-content:center}
+.box,.mirror{position:absolute;width:560px;height:560px;transform-style:preserve-3d}
+.box{transform:translateY(-70px) rotateY(-31deg) rotateX(3deg)}
+.mirror{transform:translateY(498px) rotateY(-31deg) rotateX(-3deg) scaleY(-1);opacity:.2;filter:blur(2px);-webkit-mask-image:linear-gradient(transparent 45%,#000);mask-image:linear-gradient(transparent 45%,#000)}
+.face{position:absolute;top:0;height:560px;backface-visibility:hidden}
+.front{left:0;width:560px;background:url(cover.png) center/cover;transform:translateZ(64px)}
+.front:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.20) 0,rgba(255,255,255,.04) 28%,transparent 45%,transparent 70%,rgba(0,0,0,.28) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 3px 0 6px rgba(255,255,255,.08)}
+.side{left:560px;width:128px;transform-origin:left center;transform:translateZ(64px) rotateY(90deg);background:linear-gradient(90deg,#2a0f33,#1a0b22 55%,#0e0614);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:26px 0;box-sizing:border-box;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.side .bar{position:absolute;top:0;left:0;right:0;height:10px;background:#e0337f}
+.side .name{font:400 82px Anton,sans-serif;letter-spacing:10px;color:#fbe7f1;writing-mode:vertical-rl;margin-top:26px}
+.side .spec{font:500 12px 'JetBrains Mono',monospace;color:#ff8fc0;letter-spacing:1.5px;text-align:center;line-height:1.7}
+.side .code{width:74px;height:30px;background:repeating-linear-gradient(90deg,#fbe7f1 0 2px,transparent 2px 5px,#fbe7f1 5px 6px,transparent 6px 10px);opacity:.75}
+.top{left:0;top:0;width:560px;height:128px;transform-origin:top center;transform:translateZ(64px) rotateX(90deg) translateY(-128px);background:linear-gradient(#3a1546,#241030)}
+.shadow{position:absolute;left:50%;top:66%;width:860px;height:70px;margin:-22px 0 0 -400px;background:radial-gradient(ellipse at center,rgba(0,0,0,.85),transparent 68%);filter:blur(10px)}
+.spot{position:absolute;left:50%;top:0;width:900px;height:620px;margin-left:-450px;background:radial-gradient(ellipse at 50% 0,rgba(255,143,192,.16),transparent 65%)}
+</style></head><body><div class="back"></div><div class="spot"></div><div class="floor"></div><div class="shadow"></div>
+<div class="stage">
+<div class="mirror"><div class="face front"></div><div class="face side"><div class="bar"></div><div class="name">BEETS</div></div></div>
+<div class="box"><div class="face top"></div><div class="face front"></div>
+<div class="face side"><div class="bar"></div><div class="name">BEETS</div><div class="spec">17 SOUNDS<br>24-BIT WAV<br>VOL. 1</div><div class="code"></div></div></div>
+</div></body></html>

@@ -12,6 +12,7 @@ int main (int argc, char** argv)
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
     auto* editor = dynamic_cast<MonarchEditor*> (ed.get());
 
+    proc.setCurrentProgram (1); // a factory preset, so the screenshot shows a real setup
     juce::Random rng (42);
     juce::AudioBuffer<float> buf (2, block);
     juce::MidiBuffer midi;

@@ -1,35 +1,42 @@
 # Monarch
 
-A one-screen mastering plugin with a dark animated interface that reacts to the music.
+A mastering plugin built like a piece of rack hardware, with an LCD, LED meters and an interface that reacts to the music.
 Loads in FL Studio, Ableton Live, Reaper, Cubase and other hosts as a VST3 (and Audio Unit on macOS).
 
 ![Monarch](docs/screenshot.png)
 
 ## What it does
 
-Signal chain, left to right:
+A rack-style mastering processor. Signal runs left to right through five modules:
 
-| Control | What it changes |
+| Module | Controls |
 |---|---|
-| **POWER** (the orb) | Gain into the chain, 0 to +18 dB. Drag the orb. |
-| **TILT** | Tone balance. Right is brighter, left is warmer. |
-| **GLUE** | Compression. One knob moves threshold and ratio together. |
-| **AURA** | Saturation blended into the signal. |
-| **WIDTH** | Stereo spread. 100% leaves it alone, 0% is mono. |
-| **CEILING** | Limiter. Output never goes above this level. |
+| **TONE** | **TRIM** input gain. **LOW**, **TILT** and **AIR** shape bass, overall balance and top end. **LOW CUT** switch: off, 20, 30 or 40 Hz. A small display draws the resulting curve. |
+| **GLUE** | **AMOUNT** of compression. **MIX** blends the uncompressed signal back in. **ATTACK** switch: 1, 3, 10 or 30 ms. **RELEASE** switch: 100, 220, 450 or 800 ms. |
+| **AURA** | **AMOUNT** of saturation. **MODE** switch: TAPE (smooth), TUBE (asymmetric, warmer), CLIP (hard edge). |
+| **WIDTH** | **WIDTH** of the stereo image; 100% leaves it alone. **MONO BASS** switch folds everything below 80, 120 or 200 Hz to mono. |
+| **LIMIT** | **CEILING** the output never exceeds. **RELEASE** switch: fast, medium or slow. |
 
-**ARISE** listens to what is playing, sets a starting chain, and steers POWER until the loudness
-reaches **TARGET**. Play the loudest part of the track before pressing it. Every knob stays editable
-afterwards. Double-click a knob to reset it.
+Top row:
 
-**MIX RANK** shows how close the loudness is to the target: S is within 0.75 dB, E is more than 8 dB away.
+- **POWER** (the big encoder): gain into the chain, 0 to +18 dB.
+- **ARISE**: listens to what is playing and moves POWER until loudness reaches **TARGET**. It leaves every
+  other control alone, so pick a preset or dial a sound first. Play the loudest part before pressing it.
+- **PRESET** buttons step through eight factory presets (also visible to the host as programs).
+- **COMPARE A/B** keeps two versions of the settings and flips between them. The two slots last while the
+  window is open.
+- **LCD**: preset, spectrum, loudness, peak, gain reduction, and **MIX RANK** (S is within 0.75 dB of the
+  target, E is more than 8 dB away).
+- **Meters**: input, gain reduction, output.
+
+Double-click any control to reset it.
 
 ### Limits to know about
 
 - The loudness reading approximates short-term LUFS. It is not a certified BS.1770 meter.
 - The limiter is a look-ahead sample-peak limiter, not a true-peak one. Leave about 1 dB of ceiling for streaming.
 - The limiter adds 2 ms of latency, which the plugin reports to the host.
-- No presets or A/B compare yet.
+- No user-saved presets yet; the host's own preset system saves and restores all settings.
 
 ## Install (Windows)
 
@@ -61,7 +68,10 @@ cmake --build build --config Release --target MonarchSelfTest
 ```
 Source/Dsp.h              compressor and loudness meter
 Source/PluginProcessor.*  parameters and the audio chain
-Source/PluginEditor.*     the interface and its animation
+Source/Presets.h          factory presets
+Source/Look.*             hardware drawing: knobs, switches, LEDs, buttons, fonts
+Source/PluginEditor.*     the front panel and its animation
+Resources/fonts/          embedded typefaces (Open Font License)
 tools/SelfTest.cpp        headless check
 tools/Render.cpp          command-line renderer: WAV in, mastered WAV out
 tools/make_kit.py         builds and measures the BEETS kit

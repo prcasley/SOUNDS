@@ -39,8 +39,18 @@ juce_add_plugin(Monarch
     AU_MAIN_TYPE kAudioUnitType_Effect
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
+juce_add_binary_data(MonarchAssets SOURCES
+    Resources/fonts/Orbitron-700.ttf
+    Resources/fonts/Orbitron-900.ttf
+    Resources/fonts/Rajdhani-600.ttf
+    Resources/fonts/ShareTechMono.ttf)
+set_target_properties(MonarchAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_sources(Monarch PRIVATE
     Source/Dsp.h
+    Source/Presets.h
+    Source/Look.h
+    Source/Look.cpp
     Source/PluginProcessor.h
     Source/PluginProcessor.cpp
     Source/PluginEditor.h
@@ -54,6 +64,7 @@ target_compile_definitions(Monarch PUBLIC
 
 target_link_libraries(Monarch
     PRIVATE
+        MonarchAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

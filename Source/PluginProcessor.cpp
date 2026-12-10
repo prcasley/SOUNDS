@@ -3,25 +3,48 @@
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
+namespace
+{
+constexpr float lowCutHz[] = { 0.0f, 20.0f, 30.0f, 40.0f };
+constexpr float monoBassHz[] = { 0.0f, 80.0f, 120.0f, 200.0f };
+constexpr float attackMs[] = { 1.0f, 3.0f, 10.0f, 30.0f };
+constexpr float releaseMs[] = { 100.0f, 220.0f, 450.0f, 800.0f };
+constexpr float limReleaseMs[] = { 50.0f, 120.0f, 300.0f };
+}
+
 APVTS::ParameterLayout MonarchProcessor::createLayout()
 {
     using Float = juce::AudioParameterFloat;
+    using Choice = juce::AudioParameterChoice;
     using Range = juce::NormalisableRange<float>;
+    using Attr = juce::AudioParameterFloatAttributes;
     APVTS::ParameterLayout layout;
+    auto addFloat = [&layout] (const char* id, const char* name, Range range, float def, const char* unit)
+    {
+        layout.add (std::make_unique<Float> (juce::ParameterID { id, 1 }, name, range, def, Attr().withLabel (unit)));
+    };
+    auto addChoice = [&layout] (const char* id, const char* name, juce::StringArray items, int def)
+    {
+        layout.add (std::make_unique<Choice> (juce::ParameterID { id, 1 }, name, items, def));
+    };
 
-    layout.add (std::make_unique<Float> (juce::ParameterID { "power", 1 }, "Power", Range (0.0f, 100.0f, 0.1f), 25.0f));
-    layout.add (std::make_unique<Float> (juce::ParameterID { "tilt", 1 }, "Tilt", Range (-6.0f, 6.0f, 0.1f), 0.0f,
-                                         juce::AudioParameterFloatAttributes().withLabel ("dB")));
-    layout.add (std::make_unique<Float> (juce::ParameterID { "glue", 1 }, "Glue", Range (0.0f, 100.0f, 0.1f), 20.0f,
-                                         juce::AudioParameterFloatAttributes().withLabel ("%")));
-    layout.add (std::make_unique<Float> (juce::ParameterID { "aura", 1 }, "Aura", Range (0.0f, 100.0f, 0.1f), 10.0f,
-                                         juce::AudioParameterFloatAttributes().withLabel ("%")));
-    layout.add (std::make_unique<Float> (juce::ParameterID { "width", 1 }, "Width", Range (0.0f, 200.0f, 1.0f), 100.0f,
-                                         juce::AudioParameterFloatAttributes().withLabel ("%")));
-    layout.add (std::make_unique<Float> (juce::ParameterID { "ceiling", 1 }, "Ceiling", Range (-6.0f, 0.0f, 0.1f), -1.0f,
-                                         juce::AudioParameterFloatAttributes().withLabel ("dB")));
-    layout.add (std::make_unique<Float> (juce::ParameterID { "target", 1 }, "Target", Range (-16.0f, -6.0f, 0.5f), -10.0f,
-                                         juce::AudioParameterFloatAttributes().withLabel ("LUFS")));
+    addFloat ("power", "Power", Range (0.0f, 100.0f, 0.1f), 25.0f, "");
+    addFloat ("trim", "Input Trim", Range (-12.0f, 12.0f, 0.1f), 0.0f, "dB");
+    addFloat ("low", "Low", Range (-6.0f, 6.0f, 0.1f), 0.0f, "dB");
+    addFloat ("tilt", "Tilt", Range (-6.0f, 6.0f, 0.1f), 0.0f, "dB");
+    addFloat ("air", "Air", Range (-6.0f, 6.0f, 0.1f), 0.0f, "dB");
+    addChoice ("lowcut", "Low Cut", { "OFF", "20", "30", "40" }, 0);
+    addFloat ("glue", "Glue", Range (0.0f, 100.0f, 0.1f), 20.0f, "%");
+    addFloat ("gluemix", "Glue Mix", Range (0.0f, 100.0f, 1.0f), 100.0f, "%");
+    addChoice ("attack", "Glue Attack", { "1", "3", "10", "30" }, 3);
+    addChoice ("release", "Glue Release", { "100", "220", "450", "800" }, 1);
+    addFloat ("aura", "Aura", Range (0.0f, 100.0f, 0.1f), 10.0f, "%");
+    addChoice ("auramode", "Aura Mode", { "TAPE", "TUBE", "CLIP" }, 0);
+    addFloat ("width", "Width", Range (0.0f, 200.0f, 1.0f), 100.0f, "%");
+    addChoice ("monobass", "Mono Bass", { "OFF", "80", "120", "200" }, 0);
+    addFloat ("ceiling", "Ceiling", Range (-6.0f, 0.0f, 0.1f), -1.0f, "dB");
+    addChoice ("limrelease", "Limiter Release", { "FAST", "MED", "SLOW" }, 1);
+    addFloat ("target", "Target", Range (-16.0f, -6.0f, 0.5f), -10.0f, "LUFS");
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 }, "Bypass", false));
     return layout;
 }
@@ -31,13 +54,11 @@ MonarchProcessor::MonarchProcessor()
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "MONARCH", createLayout())
 {
-    pPower = apvts.getRawParameterValue ("power");
-    pTilt = apvts.getRawParameterValue ("tilt");
-    pGlue = apvts.getRawParameterValue ("glue");
-    pAura = apvts.getRawParameterValue ("aura");
-    pWidth = apvts.getRawParameterValue ("width");
-    pCeiling = apvts.getRawParameterValue ("ceiling");
-    pBypass = apvts.getRawParameterValue ("bypass");
+    pPower = raw ("power");     pTrim = raw ("trim");         pLow = raw ("low");           pTilt = raw ("tilt");
+    pAir = raw ("air");         pLowCut = raw ("lowcut");     pGlue = raw ("glue");         pGlueMix = raw ("gluemix");
+    pAttack = raw ("attack");   pRelease = raw ("release");   pAura = raw ("aura");         pAuraMode = raw ("auramode");
+    pWidth = raw ("width");     pMonoBass = raw ("monobass"); pCeiling = raw ("ceiling");   pLimRelease = raw ("limrelease");
+    pBypass = raw ("bypass");
 }
 
 bool MonarchProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -47,25 +68,91 @@ bool MonarchProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
         && out == layouts.getMainInputChannelSet();
 }
 
+void MonarchProcessor::setCurrentProgram (int index)
+{
+    if (index < 0 || index >= monarch::numPresets)
+        return;
+    currentPreset = index;
+    const auto& preset = monarch::presets[index];
+    for (size_t i = 0; i < std::size (monarch::presetParamIds); ++i)
+        if (auto* param = apvts.getParameter (monarch::presetParamIds[i]))
+            param->setValueNotifyingHost (param->convertTo0to1 (preset.values[i]));
+}
+
+const juce::String MonarchProcessor::getProgramName (int index)
+{
+    return index >= 0 && index < monarch::numPresets ? monarch::presets[index].name : "";
+}
+
 void MonarchProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     sr = sampleRate;
     const juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) samplesPerBlock,
                                         (juce::uint32) juce::jmax (1, getTotalNumOutputChannels()) };
-    lowShelf.prepare (spec);
-    highShelf.prepare (spec);
+    for (auto* f : { &lowCut, &lowShelf, &tiltLow, &tiltHigh, &airShelf })
+        f->prepare (spec);
+    sideHighpass.reset();
     limiter.prepare (sampleRate, (int) spec.numChannels);
     setLatencySamples (limiter.getLatency());
     glue.prepare (sampleRate);
     loudness.prepare (sampleRate, (int) spec.numChannels);
+    dry.setSize ((int) spec.numChannels, samplesPerBlock);
 
-    drive.reset (sampleRate, 0.05);
-    width.reset (sampleRate, 0.05);
-    auraMix.reset (sampleRate, 0.05);
-    drive.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (pPower->load() * 0.01f * maxDriveDb));
+    for (auto* v : { &drive, &width, &auraMix, &glueMix })
+        v->reset (sampleRate, 0.05);
+    drive.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (pTrim->load() + pPower->load() * 0.01f * maxDriveDb));
     width.setCurrentAndTargetValue (pWidth->load() * 0.01f);
     auraMix.setCurrentAndTargetValue (pAura->load() * 0.01f);
-    lastTilt = 1000.0f;
+    glueMix.setCurrentAndTargetValue (pGlueMix->load() * 0.01f);
+    lastLow = lastTilt = lastAir = 1000.0f;
+    lastLowCut = lastMonoBass = lastAttack = lastRelease = lastLimRelease = -1;
+    std::fill (std::begin (dcIn), std::end (dcIn), 0.0f);
+    std::fill (std::begin (dcOut), std::end (dcOut), 0.0f);
+}
+
+void MonarchProcessor::updateFilters()
+{
+    using Coefs = juce::dsp::IIR::Coefficients<float>;
+    auto gain = [] (float db) { return juce::Decibels::decibelsToGain (db); };
+
+    if (const int i = (int) pLowCut->load(); i != lastLowCut)
+    {
+        lastLowCut = i;
+        if (i > 0) *lowCut.state = *Coefs::makeHighPass (sr, lowCutHz[i], 0.707f);
+    }
+    if (const float v = pLow->load(); std::abs (v - lastLow) > 0.01f)
+    {
+        lastLow = v;
+        *lowShelf.state = *Coefs::makeLowShelf (sr, 90.0f, 0.707f, gain (v));
+    }
+    if (const float v = pTilt->load(); std::abs (v - lastTilt) > 0.01f)
+    {
+        lastTilt = v; // opposite shelves around ~650 Hz; positive = brighter
+        *tiltLow.state = *Coefs::makeLowShelf (sr, 650.0f, 0.5f, gain (-v * 0.5f));
+        *tiltHigh.state = *Coefs::makeHighShelf (sr, 650.0f, 0.5f, gain (v * 0.5f));
+    }
+    if (const float v = pAir->load(); std::abs (v - lastAir) > 0.01f)
+    {
+        lastAir = v;
+        *airShelf.state = *Coefs::makeHighShelf (sr, 9000.0f, 0.707f, gain (v));
+    }
+    if (const int i = (int) pMonoBass->load(); i != lastMonoBass)
+    {
+        lastMonoBass = i;
+        if (i > 0) sideHighpass.coefficients = Coefs::makeHighPass (sr, monoBassHz[i], 0.707f);
+    }
+    const int a = (int) pAttack->load(), r = (int) pRelease->load();
+    if (a != lastAttack || r != lastRelease)
+    {
+        lastAttack = a;
+        lastRelease = r;
+        glue.setTimes (attackMs[a], releaseMs[r]);
+    }
+    if (const int i = (int) pLimRelease->load(); i != lastLimRelease)
+    {
+        lastLimRelease = i;
+        limiter.setRelease (limReleaseMs[i]);
+    }
 }
 
 void MonarchProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -79,55 +166,76 @@ void MonarchProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     for (int c = 0; c < 2; ++c)
         inPeak[c].store (buffer.getMagnitude (juce::jmin (c, chans - 1), 0, n));
 
-    const bool bypassed = pBypass->load() > 0.5f;
     float gr = 0.0f;
-
-    if (! bypassed)
+    if (pBypass->load() < 0.5f)
     {
-        // POWER: gain into the chain.
-        drive.setTargetValue (juce::Decibels::decibelsToGain (pPower->load() * 0.01f * maxDriveDb));
+        updateFilters();
+
+        // TRIM + POWER: gain into the chain.
+        drive.setTargetValue (juce::Decibels::decibelsToGain (pTrim->load() + pPower->load() * 0.01f * maxDriveDb));
         drive.applyGain (buffer, n);
 
-        // TILT: opposite shelves around ~650 Hz. Positive = brighter.
-        const float tilt = pTilt->load();
-        if (std::abs (tilt - lastTilt) > 0.01f)
-        {
-            lastTilt = tilt;
-            using Coefs = juce::dsp::IIR::Coefficients<float>;
-            *lowShelf.state = *Coefs::makeLowShelf (sr, 650.0f, 0.5f, juce::Decibels::decibelsToGain (-tilt * 0.5f));
-            *highShelf.state = *Coefs::makeHighShelf (sr, 650.0f, 0.5f, juce::Decibels::decibelsToGain (tilt * 0.5f));
-        }
+        // TONE
         juce::dsp::AudioBlock<float> block (buffer);
         juce::dsp::ProcessContextReplacing<float> ctx (block);
+        if (lastLowCut > 0)
+            lowCut.process (ctx);
         lowShelf.process (ctx);
-        highShelf.process (ctx);
+        tiltLow.process (ctx);
+        tiltHigh.process (ctx);
+        airShelf.process (ctx);
 
-        // GLUE: one knob moves threshold and ratio together; half the reduction is made up.
+        // GLUE: one knob moves threshold and ratio together; half the reduction is made up. MIX blends in the dry signal.
+        dry.setSize (chans, n, false, false, true);
+        for (int c = 0; c < chans; ++c)
+            dry.copyFrom (c, 0, buffer, c, 0, n);
         const float g = pGlue->load() * 0.01f;
         const float threshold = -6.0f - 18.0f * g;
         const float ratio = 1.0f + 3.0f * g;
         const float makeup = 0.5f * -threshold * (1.0f - 1.0f / ratio) * g;
-        gr = glue.process (buffer, threshold, ratio, makeup);
+        glueMix.setTargetValue (pGlueMix->load() * 0.01f);
+        gr = glue.process (buffer, threshold, ratio, makeup) * glueMix.getTargetValue();
 
-        // AURA: tanh saturation blended in. WIDTH: mid/side balance.
+        // AURA (saturation, three characters) and WIDTH (mid/side, with optional mono bass).
         auraMix.setTargetValue (pAura->load() * 0.01f);
         width.setTargetValue (pWidth->load() * 0.01f);
+        const int mode = (int) pAuraMode->load();
         constexpr float k = 2.5f;
-        const float norm = 1.0f / std::tanh (k);
-        auto* l = buffer.getWritePointer (0);
-        auto* r = chans > 1 ? buffer.getWritePointer (1) : nullptr;
+        const float norm = 1.0f / std::tanh (k), normNeg = 1.0f / std::tanh (k * 0.6f);
+        auto saturate = [=] (float x)
+        {
+            if (mode == 1) return x >= 0.0f ? std::tanh (k * x) * norm : std::tanh (k * 0.6f * x) * normNeg; // TUBE: asymmetric
+            if (mode == 2) { const float v = juce::jlimit (-1.0f, 1.0f, x * 1.4f); return 1.5f * v - 0.5f * v * v * v; } // CLIP
+            return std::tanh (k * x) * norm;                                                                    // TAPE
+        };
+        float* ch[2] = { buffer.getWritePointer (0), chans > 1 ? buffer.getWritePointer (1) : nullptr };
         for (int i = 0; i < n; ++i)
         {
+            const float gm = glueMix.getNextValue();
             const float mix = auraMix.getNextValue();
             const float w = width.getNextValue();
-            l[i] += mix * (std::tanh (k * l[i]) * norm - l[i]);
-            if (r != nullptr)
+            for (int c = 0; c < chans && c < 2; ++c)
             {
-                r[i] += mix * (std::tanh (k * r[i]) * norm - r[i]);
-                const float mid = 0.5f * (l[i] + r[i]);
-                const float side = 0.5f * (l[i] - r[i]) * w;
-                l[i] = mid + side;
-                r[i] = mid - side;
+                float x = dry.getSample (c, i) + gm * (ch[c][i] - dry.getSample (c, i));
+                x += mix * (saturate (x) - x);
+                if (mode == 1) // the asymmetric curve adds DC; remove it
+                {
+                    const float y = x - dcIn[c] + 0.9995f * dcOut[c];
+                    dcIn[c] = x;
+                    dcOut[c] = y;
+                    x = y;
+                }
+                ch[c][i] = x;
+            }
+            if (ch[1] != nullptr)
+            {
+                const float mid = 0.5f * (ch[0][i] + ch[1][i]);
+                float side = 0.5f * (ch[0][i] - ch[1][i]);
+                if (lastMonoBass > 0)
+                    side = sideHighpass.processSample (side);
+                side *= w;
+                ch[0][i] = mid + side;
+                ch[1][i] = mid - side;
             }
         }
 
@@ -141,6 +249,8 @@ void MonarchProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 
     loudness.process (buffer);
     lufs.store (loudness.getLufs());
+    for (int c = 0; c < 2; ++c)
+        outPeak[c].store (buffer.getMagnitude (juce::jmin (c, chans - 1), 0, n));
     outPeakDb.store (juce::Decibels::gainToDecibels (buffer.getMagnitude (0, n), -100.0f));
     reductionDb.store (gr);
 
@@ -177,7 +287,9 @@ bool MonarchProcessor::pullSpectrumBlock (float* dest)
 
 void MonarchProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
-    if (auto xml = apvts.copyState().createXml())
+    auto state = apvts.copyState();
+    state.setProperty ("preset", currentPreset, nullptr);
+    if (auto xml = state.createXml())
         copyXmlToBinary (*xml, dest);
 }
 
@@ -185,7 +297,11 @@ void MonarchProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        {
+            auto state = juce::ValueTree::fromXml (*xml);
+            currentPreset = juce::jlimit (0, monarch::numPresets - 1, (int) state.getProperty ("preset", 0));
+            apvts.replaceState (state);
+        }
 }
 
 juce::AudioProcessorEditor* MonarchProcessor::createEditor() { return new MonarchEditor (*this); }
