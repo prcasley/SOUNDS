@@ -103,6 +103,18 @@ cmake --build build --config Release --target MonarchSelfTest
 ./build/MonarchSelfTest_artefacts/Release/MonarchSelfTest screenshot.png
 ```
 
+Stress tests (every preset at several sample rates and buffer sizes, random-setting fuzzing, save and
+reload, tuning, edge cases). Each prints `PASS` or lists what failed:
+
+```bash
+cmake --build build --config Release --target MonarchTests SpecterTests
+./build/MonarchTests_artefacts/Release/MonarchTests
+./build/SpecterTests_artefacts/Release/SpecterTests
+```
+
+The GitHub build also runs [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 on
+Windows, macOS and Linux.
+
 Specter check (plays every instrument, checks the output, writes an audio tour):
 
 ```bash
@@ -119,6 +131,9 @@ Source/Presets.h          factory presets
 Source/Look.*             shared drawing: light-ring knobs, encoder, glass panels, selectors, fonts
 Specter/                  the synth: engine, instruments, front panel
 tools/SpecterDemo.cpp     Specter check and audio tour
+tools/MonarchTests.cpp    Monarch stress tests
+tools/SpecterTests.cpp    Specter stress tests
+tools/TestKit.h           shared test helpers
 Source/PluginEditor.*     the front panel and its animation
 Resources/fonts/          embedded typefaces (Open Font License)
 tools/SelfTest.cpp        headless check

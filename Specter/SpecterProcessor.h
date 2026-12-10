@@ -56,6 +56,7 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     void readSettings();
+    void processPiece (juce::AudioBuffer<float>&, juce::MidiBuffer&);
     float get (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
 
     std::unique_ptr<juce::Synthesiser> synthOwner;
@@ -66,7 +67,7 @@ private:
     int delayPos = 0;
     monarch::BrickwallLimiter limiter;
     juce::SmoothedValue<float> level;
-    int currentPreset = 0;
+    int currentPreset = 0, maxBlock = 512;
     double sr = 44100.0;
 
     float fifo[scopeSize] {}, ready[scopeSize] {};

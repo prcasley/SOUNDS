@@ -109,6 +109,16 @@ target_link_libraries(Specter
         juce::juce_recommended_lto_flags)
 
 if(MONARCH_TOOLS)
+    juce_add_console_app(MonarchTests PRODUCT_NAME "MonarchTests")
+    target_sources(MonarchTests PRIVATE tools/MonarchTests.cpp)
+    target_include_directories(MonarchTests PRIVATE Source tools)
+    target_link_libraries(MonarchTests PRIVATE Monarch juce::juce_audio_utils juce::juce_dsp)
+
+    juce_add_console_app(SpecterTests PRODUCT_NAME "SpecterTests")
+    target_sources(SpecterTests PRIVATE tools/SpecterTests.cpp)
+    target_include_directories(SpecterTests PRIVATE tools)
+    target_link_libraries(SpecterTests PRIVATE Specter MonarchAssets juce::juce_audio_utils juce::juce_dsp)
+
     juce_add_console_app(SpecterDemo PRODUCT_NAME "SpecterDemo")
     target_sources(SpecterDemo PRIVATE tools/SpecterDemo.cpp)
     target_link_libraries(SpecterDemo PRIVATE Specter MonarchAssets juce::juce_audio_utils juce::juce_dsp)

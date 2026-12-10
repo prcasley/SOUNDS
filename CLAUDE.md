@@ -40,7 +40,8 @@ names or artwork.
 ## Rules
 
 - Follow `DESIGN.md` for anything visual. No franchise art, names or logos.
-- Run the self-test before every commit (see README). It must print `PASS`.
+- Before every commit, run `MonarchTests`, `SpecterTests` and the self-test (see README). All must print `PASS`.
+- A bug found by hand gets a check added to the matching stress test before it is fixed.
 - `tools/Render.cpp` (WAV in, mastered WAV out, with `--arise`) is the starting point for the API.
 - After changing the DSP, rebuild the drum kit with `tools/make_kit.py`; it must also print `PASS`.
 - Do not commit build output.

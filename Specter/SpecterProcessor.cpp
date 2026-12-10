@@ -53,8 +53,9 @@ public:
         }
     }
 
-    void startNote (int note, float velocity, juce::SynthesiserSound*, int) override
+    void startNote (int note, float velocity, juce::SynthesiserSound*, int pitchWheel) override
     {
+        pitchWheelMoved (pitchWheel); // the wheel may already be off-centre when the note starts
         glideTo (note);
         frequency = targetFrequency;
         level = 0.35f + 0.65f * velocity;
@@ -294,6 +295,7 @@ const juce::String SpecterProcessor::getProgramName (int index)
 void SpecterProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     sr = sampleRate;
+    maxBlock = juce::jmax (1, samplesPerBlock);
     synthOwner->setCurrentPlaybackSampleRate (sampleRate);
     const juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) samplesPerBlock, 2 };
     chorus.prepare (spec);
@@ -338,10 +340,25 @@ void SpecterProcessor::readSettings()
 void SpecterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
-    const int n = buffer.getNumSamples();
     buffer.clear();
-    if (n == 0 || buffer.getNumChannels() < 2)
+    if (buffer.getNumSamples() == 0 || buffer.getNumChannels() < 2)
         return;
+
+    // Some hosts send more samples than they promised in prepareToPlay. The effects hold buffers of the
+    // promised size, so work through an oversized block in pieces.
+    for (int pos = 0; pos < buffer.getNumSamples(); pos += maxBlock)
+    {
+        const int n = juce::jmin (maxBlock, buffer.getNumSamples() - pos);
+        juce::AudioBuffer<float> piece (buffer.getArrayOfWritePointers(), 2, pos, n);
+        juce::MidiBuffer pieceMidi;
+        pieceMidi.addEvents (midi, pos, n, -pos);
+        processPiece (piece, pieceMidi);
+    }
+}
+
+void SpecterProcessor::processPiece (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    const int n = buffer.getNumSamples();
     readSettings();
     keyboard.processNextMidiBuffer (midi, 0, n, true);
     synthOwner->renderNextBlock (buffer, midi, 0, n);

@@ -4,9 +4,12 @@ on:
   push:
   workflow_dispatch:
 
+env:
+  PLUGINVAL: https://github.com/Tracktion/pluginval/releases/latest/download
+
 jobs:
   test:
-    name: Self-test (Linux)
+    name: Tests (Linux)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,11 +20,22 @@ jobs:
       - name: Build
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMONARCH_TOOLS=ON
-          cmake --build build --target MonarchSelfTest SpecterDemo
-      - name: Run self-test
+          cmake --build build
+      - name: Stress tests
+        run: |
+          xvfb-run -a ./build/MonarchTests_artefacts/Release/MonarchTests
+          xvfb-run -a ./build/SpecterTests_artefacts/Release/SpecterTests
+      - name: Self-test, instrument tour and drum kit
         run: |
           xvfb-run -a ./build/MonarchSelfTest_artefacts/Release/MonarchSelfTest screenshot.png
           xvfb-run -a ./build/SpecterDemo_artefacts/Release/SpecterDemo specter-tour.wav specter.png
+          python3 -m pip install --quiet numpy
+          python3 tools/make_kit.py build/MonarchRender_artefacts/Release/MonarchRender
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sLO "$PLUGINVAL/pluginval_Linux.zip" && unzip -q pluginval_Linux.zip
+          xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process --validate build/Monarch_artefacts/Release/VST3/Monarch.vst3
+          xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process --validate build/Specter_artefacts/Release/VST3/Specter.vst3
       - uses: actions/upload-artifact@v4
         with:
           name: test-output
@@ -33,12 +47,24 @@ jobs:
   windows:
     name: Windows VST3
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Build
         run: |
-          cmake -B build
-          cmake --build build --config Release --target Monarch_VST3 Monarch_Standalone Specter_VST3 Specter_Standalone
+          cmake -B build -DMONARCH_TOOLS=ON
+          cmake --build build --config Release --target Monarch_VST3 Monarch_Standalone Specter_VST3 Specter_Standalone MonarchTests SpecterTests
+      - name: Stress tests
+        run: |
+          ./build/MonarchTests_artefacts/Release/MonarchTests.exe
+          ./build/SpecterTests_artefacts/Release/SpecterTests.exe
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sLO "$PLUGINVAL/pluginval_Windows.zip" && 7z x -y pluginval_Windows.zip > /dev/null
+          ./pluginval.exe --strictness-level 10 --validate-in-process --validate "build/Monarch_artefacts/Release/VST3/Monarch.vst3"
+          ./pluginval.exe --strictness-level 10 --validate-in-process --validate "build/Specter_artefacts/Release/VST3/Specter.vst3"
       - uses: actions/upload-artifact@v4
         with:
           name: Plugins-Windows
@@ -55,8 +81,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
-          cmake --build build --config Release --target Monarch_VST3 Monarch_AU Specter_VST3 Specter_AU
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DMONARCH_TOOLS=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          cmake --build build --config Release --target Monarch_VST3 Monarch_AU Specter_VST3 Specter_AU MonarchTests SpecterTests
+      - name: Stress tests
+        run: |
+          ./build/MonarchTests_artefacts/Release/MonarchTests
+          ./build/SpecterTests_artefacts/Release/SpecterTests
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sLO "$PLUGINVAL/pluginval_macOS.zip" && unzip -q pluginval_macOS.zip
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --validate build/Monarch_artefacts/Release/VST3/Monarch.vst3
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --validate build/Specter_artefacts/Release/VST3/Specter.vst3
       - uses: actions/upload-artifact@v4
         with:
           name: Plugins-macOS
