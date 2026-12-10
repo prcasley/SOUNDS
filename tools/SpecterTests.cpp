@@ -185,6 +185,18 @@ int main()
         randomise (*a, rng);
         juce::MemoryBlock state;
         a->getStateInformation (state);
+        {
+            // a host may leave controls anywhere, including between an on/off switch's two positions,
+            // before it restores a saved state: the restore must still win
+            std::vector<float> saved;
+            for (auto* param : a->getParameters()) saved.push_back (param->getValue());
+            for (auto* param : a->getParameters()) param->setValue (rng.nextFloat());
+            a->setStateInformation (state.getData(), (int) state.getSize());
+            bool restored = true;
+            for (int i = 0; i < a->getParameters().size(); ++i)
+                restored = restored && std::abs (a->getParameters()[i]->getValue() - saved[(size_t) i]) < 1.0e-5f;
+            check (restored, "restore wins over scrambled controls, round " + juce::String (round));
+        }
         auto b = make (48000.0, 512);
         b->setStateInformation (state.getData(), (int) state.getSize());
         bool same = a->getCurrentProgram() == b->getCurrentProgram();

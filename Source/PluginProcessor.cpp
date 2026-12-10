@@ -345,6 +345,11 @@ void MonarchProcessor::setStateInformation (const void* data, int size)
             auto state = juce::ValueTree::fromXml (*xml);
             currentPreset = juce::jlimit (0, monarch::numPresets - 1, (int) state.getProperty ("preset", 0));
             apvts.replaceState (state);
+            // Push every restored value back through its parameter. Without this, an on/off parameter a host
+            // had left at an in-between value keeps that value, because the stored state looks unchanged.
+            for (auto* param : getParameters())
+                if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param))
+                    ranged->setValueNotifyingHost (ranged->convertTo0to1 (apvts.getRawParameterValue (ranged->getParameterID())->load()));
         }
 }
 
