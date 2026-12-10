@@ -1,15 +1,22 @@
-# Monarch and Specter
+# The Monarch suite
 
-Two plugins that share one futuristic glass interface. Both load in FL Studio, Ableton Live, Reaper,
+Four plugins that share one futuristic glass interface. All load in FL Studio, Ableton Live, Reaper,
 Cubase and other hosts as VST3 (and Audio Unit on macOS).
 
-- **Monarch M-1** is a mastering processor: tone, compression, saturation, width and a limiter, with
-  one-press auto-mastering.
-- **Specter S-1** is a polyphonic synth that ships with 16 preloaded instruments.
+| Plugin | Job | Where it goes |
+|---|---|---|
+| **Specter S-1** | Makes the sounds: a synth with 16 preloaded instruments | An instrument track |
+| **Warden W-1** | Mixes one track: gate, EQ, compressor, de-esser, drive, pan | Every track that needs shaping |
+| **Monarch M-1** | Masters the song: tone, glue, saturation, width, limiter, one-press auto-master | The master channel |
+| **Oracle O-1** | Shows the sound and checks it: spectrum, stereo field, loudness, a checklist | Last on the master channel |
+
+![Specter](docs/specter.png)
+
+![Warden](docs/warden.png)
 
 ![Monarch](docs/screenshot.png)
 
-![Specter](docs/specter.png)
+![Oracle](docs/oracle.png)
 
 # Monarch
 
@@ -45,7 +52,8 @@ Double-click any control to reset it.
 
 ### Limits to know about
 
-- The loudness reading approximates short-term LUFS. It is not a certified BS.1770 meter.
+- The loudness reading uses the BS.1770 weighting but a simple 1 s average, so it tracks short-term LUFS
+  closely without being a standard meter. Use Oracle for exact loudness.
 - The limiter is a look-ahead sample-peak limiter. The HUD shows a 4x-oversampled true-peak reading
   beside it; leave about 1 dB of ceiling for streaming.
 - The limiter adds 2 ms of latency, which the plugin reports to the host.
@@ -78,11 +86,43 @@ Every instrument is a starting point: all controls stay live.
 Limits: 16 voices, no user-saved presets yet (the host saves all settings), no wavetable import, and the
 delay time is fixed.
 
+# Warden
+
+A channel strip for one track. Pick a **TRACK TYPE** preset (vocal lead, rap vocal, ad-lib, kick, snare,
+hats, 808, bass, keys, guitar, pad, drum bus) and adjust from there.
+
+- **GATE**: silences the track when it drops below THRESHOLD. Fully left is off.
+- **EQ**: LOW CUT, then LOW, MID and HIGH bands, each with its own frequency; MID also has width (Q).
+  The display draws the exact curve over the track's live spectrum.
+- **COMP**: THRESHOLD, RATIO (2, 4, 8 or 20 to 1), ATTACK, RELEASE and MAKEUP gain.
+- **TONE**: DE-ESS turns down harsh "s" sounds; DRIVE adds saturation.
+- **OUTPUT** (the big encoder) and **PAN**.
+
+Limits: fixed band types (no extra bands), one de-ess frequency, no sidechain input.
+
+# Oracle
+
+A visualizer. It never changes the audio; it only measures. Put it last on the master channel.
+
+- **SPECTRUM**: what frequencies are playing, with peak hold.
+- **STEREO FIELD**: each moment of sound as a dot. A tall thin shape is mono; a wide cloud is wide;
+  a shape lying flat means left and right are cancelling each other.
+- **LUFS**: momentary, short-term and integrated loudness against your **TARGET** (-14 for streaming,
+  -10 loud, -8 club).
+- **CHECKS**: a plain-language list of what is right and wrong: loudness against target, true peak,
+  clipping, dynamics, phase, low-end mono, tonal balance and DC offset. Each line says what to fix.
+- **BALANCE**: low, mid and high level, with a bracket showing where each usually sits in a finished mix.
+- **FREEZE** holds the display. **RESET** restarts the long-term readings.
+
+Loudness follows ITU-R BS.1770 (K-weighting, 400 ms blocks, two-stage gating) and reads the EBU
+reference tone within 0.15 dB in the tests. It has not been through formal certification. The BALANCE
+ranges and the DYNAMICS threshold are rules of thumb, not standards.
+
 ## Install (Windows)
 
 1. Open the **Actions** tab of this repository, pick the latest successful **Build** run, and download `Plugins-Windows`.
-2. Copy the `Monarch.vst3` and `Specter.vst3` folders into `C:\Program Files\Common Files\VST3\`.
-3. In FL Studio: Options > Manage plugins > Find installed plugins. Monarch appears under Effects, Specter under Generators.
+2. Copy the four `.vst3` folders (`Specter`, `Warden`, `Monarch`, `Oracle`) into `C:\Program Files\Common Files\VST3\`.
+3. In FL Studio: Options > Manage plugins > Find installed plugins. Specter appears under Generators, the other three under Effects.
 
 ## Build from source
 
@@ -93,7 +133,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-The plugins are written to `build/Monarch_artefacts/Release/VST3/` and `build/Specter_artefacts/Release/VST3/`.
+Each plugin is written to `build/<Name>_artefacts/Release/VST3/`.
 
 Self-test (processes audio, presses ARISE, checks the ceiling, saves a screenshot):
 
@@ -107,9 +147,8 @@ Stress tests (every preset at several sample rates and buffer sizes, random-sett
 reload, tuning, edge cases). Each prints `PASS` or lists what failed:
 
 ```bash
-cmake --build build --config Release --target MonarchTests SpecterTests
-./build/MonarchTests_artefacts/Release/MonarchTests
-./build/SpecterTests_artefacts/Release/SpecterTests
+cmake --build build --config Release --target MonarchTests SpecterTests WardenTests OracleTests
+for p in Monarch Specter Warden Oracle; do ./build/${p}Tests_artefacts/Release/${p}Tests; done
 ```
 
 The GitHub build also runs [pluginval](https://github.com/Tracktion/pluginval) at strictness 10 on
@@ -129,10 +168,15 @@ Source/Dsp.h              compressor and loudness meter
 Source/PluginProcessor.*  parameters and the audio chain
 Source/Presets.h          factory presets
 Source/Look.*             shared drawing: light-ring knobs, encoder, glass panels, selectors, fonts
+Source/Console.*          shared front-panel base used by Warden and Oracle
 Specter/                  the synth: engine, instruments, front panel
+Warden/                   the mixing channel strip
+Oracle/                   the visualizer; OracleChecks.h holds the checklist rules
 tools/SpecterDemo.cpp     Specter check and audio tour
 tools/MonarchTests.cpp    Monarch stress tests
 tools/SpecterTests.cpp    Specter stress tests
+tools/WardenTests.cpp     Warden stress tests
+tools/OracleTests.cpp     Oracle stress tests, including loudness reference tones
 tools/TestKit.h           shared test helpers
 Source/PluginEditor.*     the front panel and its animation
 Resources/fonts/          embedded typefaces (Open Font License)
@@ -146,5 +190,5 @@ DESIGN.md                 colours, type, layout and motion rules
 
 ## Licence note
 
-Both plugins are built with [JUCE](https://juce.com). Before distributing builds, choose one of JUCE's
+All four plugins are built with [JUCE](https://juce.com). Before distributing builds, choose one of JUCE's
 licence options (open-source under AGPLv3, or a JUCE licence) and add the matching licence file here.

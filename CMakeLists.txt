@@ -108,7 +108,43 @@ target_link_libraries(Specter
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
 
+# ---- Warden (mixing channel strip) and Oracle (visualizer). Both use the shared console front panel.
+function(console_plugin name code)
+    juce_add_plugin(${name}
+        COMPANY_NAME "Monarch Audio"
+        PLUGIN_MANUFACTURER_CODE Mnar
+        PLUGIN_CODE ${code}
+        FORMATS ${MONARCH_FORMATS}
+        PRODUCT_NAME "${name}"
+        IS_SYNTH FALSE
+        NEEDS_MIDI_INPUT FALSE
+        NEEDS_MIDI_OUTPUT FALSE
+        VST3_CATEGORIES ${ARGN}
+        AU_MAIN_TYPE kAudioUnitType_Effect
+        COPY_PLUGIN_AFTER_BUILD FALSE)
+    file(GLOB plugin_sources CONFIGURE_DEPENDS ${name}/*.h ${name}/*.cpp)
+    target_sources(${name} PRIVATE ${plugin_sources} Source/Look.h Source/Look.cpp Source/Console.h Source/Console.cpp)
+    target_include_directories(${name} PUBLIC Source ${name})
+    target_compile_definitions(${name} PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+    target_link_libraries(${name}
+        PRIVATE MonarchAssets juce::juce_audio_utils juce::juce_dsp
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+endfunction()
+
+console_plugin(Warden Wrdn Fx Dynamics EQ)
+console_plugin(Oracle Orcl Fx Analyzer)
+
+function(console_tests name)
+    juce_add_console_app(${name}Tests PRODUCT_NAME "${name}Tests")
+    target_sources(${name}Tests PRIVATE tools/${name}Tests.cpp)
+    target_include_directories(${name}Tests PRIVATE tools)
+    target_link_libraries(${name}Tests PRIVATE ${name} MonarchAssets juce::juce_audio_utils juce::juce_dsp)
+endfunction()
+
 if(MONARCH_TOOLS)
+    console_tests(Warden)
+    console_tests(Oracle)
+
     juce_add_console_app(MonarchTests PRODUCT_NAME "MonarchTests")
     target_sources(MonarchTests PRIVATE tools/MonarchTests.cpp)
     target_include_directories(MonarchTests PRIVATE Source tools)

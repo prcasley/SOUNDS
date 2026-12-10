@@ -127,19 +127,37 @@ struct BrickwallLimiter
     double sr = 44100.0;
 };
 
+/** The two K-weighting filters of ITU-R BS.1770, for any sample rate. Built from the analogue prototype
+    published by De Man (2014); at 48 kHz this reproduces the standard's own coefficients. */
+inline juce::dsp::IIR::Coefficients<float>::Ptr kWeightingShelf (double sampleRate)
+{
+    const double k = std::tan (juce::MathConstants<double>::pi * 1681.974450955533 / sampleRate), q = 0.7071752369554196;
+    const double vh = std::pow (10.0, 3.999843853973347 / 20.0), vb = std::pow (vh, 0.4996667741545416);
+    const double a0 = 1.0 + k / q + k * k;
+    return new juce::dsp::IIR::Coefficients<float> ((float) ((vh + vb * k / q + k * k) / a0), (float) (2.0 * (k * k - vh) / a0),
+                                                    (float) ((vh - vb * k / q + k * k) / a0), 1.0f,
+                                                    (float) (2.0 * (k * k - 1.0) / a0), (float) ((1.0 - k / q + k * k) / a0));
+}
+
+inline juce::dsp::IIR::Coefficients<float>::Ptr kWeightingHighpass (double sampleRate)
+{
+    const double k = std::tan (juce::MathConstants<double>::pi * 38.13547087602444 / sampleRate), q = 0.5003270373238773;
+    const double a0 = 1.0 + k / q + k * k;
+    return new juce::dsp::IIR::Coefficients<float> (1.0f, -2.0f, 1.0f, 1.0f, (float) (2.0 * (k * k - 1.0) / a0), (float) ((1.0 - k / q + k * k) / a0));
+}
+
 /** Loudness estimate: K-weighting (ITU-R BS.1770 filter shapes) and a 1 s exponential integrator.
     Reads close to short-term LUFS, without the standard's gating. */
 struct LoudnessMeter
 {
     void prepare (double sampleRate, int channels)
     {
-        using Coefs = juce::dsp::IIR::Coefficients<float>;
         shelf.clear();
         highpass.clear();
         for (int c = 0; c < channels; ++c)
         {
-            shelf.emplace_back (Coefs::makeHighShelf (sampleRate, 1500.0f, 0.707f, juce::Decibels::decibelsToGain (4.0f)));
-            highpass.emplace_back (Coefs::makeHighPass (sampleRate, 38.0f, 0.5f));
+            shelf.emplace_back (kWeightingShelf (sampleRate));
+            highpass.emplace_back (kWeightingHighpass (sampleRate));
         }
         coef = std::exp (-1.0f / (1.0f * (float) sampleRate));
         meanSquare = 0.0f;

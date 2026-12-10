@@ -30,6 +30,18 @@ Order of work: finish and approve the plugin first, then 2 and 3.
   `Specter/SpecterPresets.h`. Its parameter IDs are also stable.
 - After changing it, run `SpecterDemo` (see README); it must print `PASS`.
 
+## The suite
+
+Four plugins, one look: Specter (makes sounds), Warden (mixes a track), Monarch (masters), Oracle
+(visualizes and checks). The owner asked for this set on 2026-12-10.
+
+- Warden lives in `Warden/`, Oracle in `Oracle/`. Both build their panels on `Source/Console.*`; use that
+  base for any new plugin. Monarch and Specter predate it and have their own editor code.
+- Oracle must never alter the audio; a test checks it is bit-exact.
+- Loudness filters come from `monarch::kWeightingShelf/Highpass` in `Source/Dsp.h`. Do not replace them
+  with a generic shelf: that reads 0.26 dB off at 1 kHz, and the reference-tone test will fail.
+- Each plugin has `tools/<Name>Tests.cpp`; all four must print `PASS`.
+
 ## Boundary on "copying" other plugins
 
 The owner asked (2026-12-10) to learn from the best-selling plugins. Do that from public feature
@@ -40,7 +52,7 @@ names or artwork.
 ## Rules
 
 - Follow `DESIGN.md` for anything visual. No franchise art, names or logos.
-- Before every commit, run `MonarchTests`, `SpecterTests` and the self-test (see README). All must print `PASS`.
+- Before every commit, run all four `<Name>Tests` and the self-test (see README). All must print `PASS`.
 - A bug found by hand gets a check added to the matching stress test before it is fixed.
 - `tools/Render.cpp` (WAV in, mastered WAV out, with `--arise`) is the starting point for the API.
 - After changing the DSP, rebuild the drum kit with `tools/make_kit.py`; it must also print `PASS`.

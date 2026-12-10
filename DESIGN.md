@@ -51,13 +51,18 @@ The style is a glass console lit from inside: no screws, no brushed metal.
 - **Mini display**: small dark window inside a module that draws what the module is doing
   (EQ curve, saturation curve, phase, gain-reduction history, filter shape, envelope).
 
-Each product keeps the system but leads with one accent: Monarch purple, Specter cyan.
+Each product keeps the system but leads with one accent: Monarch purple, Specter cyan, Warden lilac,
+Oracle cyan. New plugins build their panel on `Source/Console.*`, which supplies all of the above.
+
+Status is never shown by colour alone: in Oracle's checklist a filled dot means fine, a diamond means
+fix this, and a ring means still listening.
 
 ## Layout
 
 Fixed 1200-wide window, outer margin 56. Header 64 high. Top row 244 high: HUD (548 wide) | preset
 buttons | main encoder (212) | secondary controls | meters. Below: five glass modules, gap 10.
-Monarch is 664 high. Specter is 716 high and adds a keyboard under the modules.
+Monarch and Warden are 664 high. Specter is 716 high and adds a keyboard under the modules.
+Oracle is 664 high and is all displays: three panels above, four below.
 
 ## Motion
 

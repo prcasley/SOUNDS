@@ -23,8 +23,7 @@ jobs:
           cmake --build build
       - name: Stress tests
         run: |
-          xvfb-run -a ./build/MonarchTests_artefacts/Release/MonarchTests
-          xvfb-run -a ./build/SpecterTests_artefacts/Release/SpecterTests
+          for p in Monarch Specter Warden Oracle; do xvfb-run -a ./build/${p}Tests_artefacts/Release/${p}Tests; done
       - name: Self-test, instrument tour and drum kit
         run: |
           xvfb-run -a ./build/MonarchSelfTest_artefacts/Release/MonarchSelfTest screenshot.png
@@ -34,8 +33,9 @@ jobs:
       - name: pluginval (strictness 10)
         run: |
           curl -sLO "$PLUGINVAL/pluginval_Linux.zip" && unzip -q pluginval_Linux.zip
-          xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process --validate build/Monarch_artefacts/Release/VST3/Monarch.vst3
-          xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process --validate build/Specter_artefacts/Release/VST3/Specter.vst3
+          for p in Monarch Specter Warden Oracle; do
+            xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process --validate build/${p}_artefacts/Release/VST3/$p.vst3
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: test-output
@@ -55,16 +55,16 @@ jobs:
       - name: Build
         run: |
           cmake -B build -DMONARCH_TOOLS=ON
-          cmake --build build --config Release --target Monarch_VST3 Monarch_Standalone Specter_VST3 Specter_Standalone MonarchTests SpecterTests
+          cmake --build build --config Release --target Monarch_VST3 Monarch_Standalone Specter_VST3 Specter_Standalone Warden_VST3 Warden_Standalone Oracle_VST3 Oracle_Standalone MonarchTests SpecterTests WardenTests OracleTests
       - name: Stress tests
         run: |
-          ./build/MonarchTests_artefacts/Release/MonarchTests.exe
-          ./build/SpecterTests_artefacts/Release/SpecterTests.exe
+          for p in Monarch Specter Warden Oracle; do ./build/${p}Tests_artefacts/Release/${p}Tests.exe; done
       - name: pluginval (strictness 10)
         run: |
           curl -sLO "$PLUGINVAL/pluginval_Windows.zip" && 7z x -y pluginval_Windows.zip > /dev/null
-          ./pluginval.exe --strictness-level 10 --validate-in-process --validate "build/Monarch_artefacts/Release/VST3/Monarch.vst3"
-          ./pluginval.exe --strictness-level 10 --validate-in-process --validate "build/Specter_artefacts/Release/VST3/Specter.vst3"
+          for p in Monarch Specter Warden Oracle; do
+            ./pluginval.exe --strictness-level 10 --validate-in-process --validate "build/${p}_artefacts/Release/VST3/$p.vst3"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: Plugins-Windows
@@ -73,6 +73,10 @@ jobs:
             build/Monarch_artefacts/Release/Standalone
             build/Specter_artefacts/Release/VST3
             build/Specter_artefacts/Release/Standalone
+            build/Warden_artefacts/Release/VST3
+            build/Warden_artefacts/Release/Standalone
+            build/Oracle_artefacts/Release/VST3
+            build/Oracle_artefacts/Release/Standalone
 
   macos:
     name: macOS VST3 + AU
@@ -82,16 +86,16 @@ jobs:
       - name: Build
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DMONARCH_TOOLS=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
-          cmake --build build --config Release --target Monarch_VST3 Monarch_AU Specter_VST3 Specter_AU MonarchTests SpecterTests
+          cmake --build build --config Release --target Monarch_VST3 Monarch_AU Specter_VST3 Specter_AU Warden_VST3 Warden_AU Oracle_VST3 Oracle_AU MonarchTests SpecterTests WardenTests OracleTests
       - name: Stress tests
         run: |
-          ./build/MonarchTests_artefacts/Release/MonarchTests
-          ./build/SpecterTests_artefacts/Release/SpecterTests
+          for p in Monarch Specter Warden Oracle; do ./build/${p}Tests_artefacts/Release/${p}Tests; done
       - name: pluginval (strictness 10)
         run: |
           curl -sLO "$PLUGINVAL/pluginval_macOS.zip" && unzip -q pluginval_macOS.zip
-          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --validate build/Monarch_artefacts/Release/VST3/Monarch.vst3
-          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --validate build/Specter_artefacts/Release/VST3/Specter.vst3
+          for p in Monarch Specter Warden Oracle; do
+            ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --validate build/${p}_artefacts/Release/VST3/$p.vst3
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: Plugins-macOS
@@ -100,3 +104,7 @@ jobs:
             build/Monarch_artefacts/Release/AU
             build/Specter_artefacts/Release/VST3
             build/Specter_artefacts/Release/AU
+            build/Warden_artefacts/Release/VST3
+            build/Warden_artefacts/Release/AU
+            build/Oracle_artefacts/Release/VST3
+            build/Oracle_artefacts/Release/AU
