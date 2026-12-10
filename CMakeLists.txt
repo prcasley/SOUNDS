@@ -71,7 +71,48 @@ target_link_libraries(Monarch
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
 
+# ---- Specter: the synth with preloaded instruments. Shares the look and DSP helpers with Monarch.
+juce_add_plugin(Specter
+    COMPANY_NAME "Monarch Audio"
+    PLUGIN_MANUFACTURER_CODE Mnar
+    PLUGIN_CODE Spct
+    FORMATS ${MONARCH_FORMATS}
+    PRODUCT_NAME "Specter"
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT FALSE
+    VST3_CATEGORIES Instrument Synth
+    AU_MAIN_TYPE kAudioUnitType_MusicDevice
+    COPY_PLUGIN_AFTER_BUILD FALSE)
+
+target_sources(Specter PRIVATE
+    Specter/SpecterPresets.h
+    Specter/SpecterProcessor.h
+    Specter/SpecterProcessor.cpp
+    Specter/SpecterEditor.h
+    Specter/SpecterEditor.cpp
+    Source/Look.h
+    Source/Look.cpp)
+target_include_directories(Specter PUBLIC Source Specter)
+target_compile_definitions(Specter PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+target_link_libraries(Specter
+    PRIVATE
+        MonarchAssets
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags)
+
 if(MONARCH_TOOLS)
+    juce_add_console_app(SpecterDemo PRODUCT_NAME "SpecterDemo")
+    target_sources(SpecterDemo PRIVATE tools/SpecterDemo.cpp)
+    target_link_libraries(SpecterDemo PRIVATE Specter MonarchAssets juce::juce_audio_utils juce::juce_dsp)
+
     juce_add_console_app(MonarchSelfTest PRODUCT_NAME "MonarchSelfTest")
     target_sources(MonarchSelfTest PRIVATE tools/SelfTest.cpp)
     target_include_directories(MonarchSelfTest PRIVATE Source)

@@ -2,7 +2,7 @@
 #include "PluginProcessor.h"
 #include "Look.h"
 
-/** The Monarch front panel: a rack unit with an LCD, a main encoder, LED meters and five modules. */
+/** The Monarch front panel: a glass console with a HUD, a reactor-style main encoder and five modules. */
 class MonarchEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
@@ -17,22 +17,25 @@ public:
     void startArise();
 
 private:
-    struct Control
+    struct Knob
     {
         juce::Slider slider;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
         juce::String id, label;
-        juce::StringArray positions; // switch position labels; empty for knobs
-        bool readout = true;
+    };
+    struct Selector
+    {
+        std::unique_ptr<SegmentSelect> control;
+        juce::String label;
     };
 
     void timerCallback() override { tick(); }
-    Control& add (const juce::String& id, const juce::String& label, juce::Rectangle<int> bounds, const juce::String& kind = "knob");
+    Knob& addKnob (const juce::String& id, const juce::String& label, juce::Rectangle<int> bounds, const juce::String& kind = "knob");
+    void addSelector (const juce::String& id, const juce::String& label, juce::Rectangle<int> bounds);
     void renderPlate();
-    void paintLcd (juce::Graphics&);
+    void paintHud (juce::Graphics&);
     void paintMeters (juce::Graphics&);
-    void paintReadouts (juce::Graphics&);
-    void paintToneCurve (juce::Graphics&);
+    void paintMiniDisplays (juce::Graphics&);
     void updateSpectrum();
     void stepPreset (int delta);
     void toggleSlot();
@@ -40,25 +43,27 @@ private:
     juce::String rank() const;
 
     MonarchProcessor& proc;
-    HardwareLookAndFeel lnf;
-    juce::OwnedArray<Control> controls;
-    juce::TextButton arise { "ARISE" }, bypass { "BYPASS" }, slot { "A" }, prev { "<" }, next { ">" };
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
+    FutureLookAndFeel lnf;
+    juce::OwnedArray<Knob> knobs;
+    juce::OwnedArray<Selector> selectors;
+    juce::TextButton arise { "ARISE" }, bypass { "BYPASS" }, match { "MATCH" }, slot { "SLOT A" }, prev { "<" }, next { ">" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment, matchAttachment;
     juce::Image plate;
 
     juce::ValueTree slots[2];
     int activeSlot = 0;
 
-    static constexpr int numBars = 32, numSegments = 14;
+    static constexpr int numBars = 56, historySize = 120;
     juce::dsp::FFT fft { MonarchProcessor::fftOrder };
     juce::dsp::WindowingFunction<float> window { (size_t) MonarchProcessor::fftSize, juce::dsp::WindowingFunction<float>::hann };
     std::array<float, (size_t) MonarchProcessor::fftSize * 2> fftData {};
     std::array<float, numBars> bars {}, barPeaks {};
+    std::array<float, historySize> grHistory {};
+    int historyPos = 0;
 
-    float phase = 0.0f;
     float energy = 0.0f;
-    float meter[5] {};           // in L, in R, reduction, out L, out R (0..1)
-    float shownLufs = -100.0f, shownPeak = -100.0f, shownGr = 0.0f;
+    float meter[5] {}, meterHold[5] {};   // in L, in R, reduction, out L, out R (0..1)
+    float shownLufs = -100.0f, shownPeak = -100.0f, shownGr = 0.0f, shownCorr = 1.0f;
     int ariseFrames = 0;
     juce::String status { "READY. PLAY THE TRACK AND PRESS ARISE." };
 

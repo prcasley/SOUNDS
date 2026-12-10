@@ -46,6 +46,7 @@ APVTS::ParameterLayout MonarchProcessor::createLayout()
     addChoice ("limrelease", "Limiter Release", { "FAST", "MED", "SLOW" }, 1);
     addFloat ("target", "Target", Range (-16.0f, -6.0f, 0.5f), -10.0f, "LUFS");
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 }, "Bypass", false));
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "match", 1 }, "Level Match", false));
     return layout;
 }
 
@@ -59,6 +60,7 @@ MonarchProcessor::MonarchProcessor()
     pAttack = raw ("attack");   pRelease = raw ("release");   pAura = raw ("aura");         pAuraMode = raw ("auramode");
     pWidth = raw ("width");     pMonoBass = raw ("monobass"); pCeiling = raw ("ceiling");   pLimRelease = raw ("limrelease");
     pBypass = raw ("bypass");
+    pMatch = raw ("match");
 }
 
 bool MonarchProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -96,6 +98,13 @@ void MonarchProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     setLatencySamples (limiter.getLatency());
     glue.prepare (sampleRate);
     loudness.prepare (sampleRate, (int) spec.numChannels);
+    loudnessIn.prepare (sampleRate, (int) spec.numChannels);
+    oversampler = std::make_unique<juce::dsp::Oversampling<float>> (spec.numChannels, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR);
+    oversampler->initProcessing ((size_t) samplesPerBlock);
+    meterCopy.setSize ((int) spec.numChannels, samplesPerBlock);
+    matchGain.reset (sampleRate, 0.1);
+    matchGain.setCurrentAndTargetValue (1.0f);
+    matchDb = 0.0f;
     dry.setSize ((int) spec.numChannels, samplesPerBlock);
 
     for (auto* v : { &drive, &width, &auraMix, &glueMix })
@@ -166,8 +175,16 @@ void MonarchProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     for (int c = 0; c < 2; ++c)
         inPeak[c].store (buffer.getMagnitude (juce::jmin (c, chans - 1), 0, n));
 
+    loudnessIn.process (buffer);
+    const bool active = pBypass->load() < 0.5f;
     float gr = 0.0f;
-    if (pBypass->load() < 0.5f)
+    if (! active)
+    {
+        // LEVEL MATCH: play the untouched signal at the processed loudness, so louder does not read as better.
+        matchGain.setTargetValue (pMatch->load() > 0.5f ? juce::Decibels::decibelsToGain (juce::jlimit (-24.0f, 24.0f, matchDb)) : 1.0f);
+        matchGain.applyGain (buffer, n);
+    }
+    else
     {
         updateFilters();
 
@@ -249,6 +266,33 @@ void MonarchProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 
     loudness.process (buffer);
     lufs.store (loudness.getLufs());
+    if (active && loudness.getLufs() > -60.0f && loudnessIn.getLufs() > -60.0f)
+        matchDb = loudness.getLufs() - loudnessIn.getLufs();
+
+    // true peak (meter only) and stereo correlation
+    if (oversampler != nullptr && n <= meterCopy.getNumSamples() && chans <= meterCopy.getNumChannels())
+    {
+        for (int c = 0; c < chans; ++c)
+            meterCopy.copyFrom (c, 0, buffer, c, 0, n);
+        juce::dsp::AudioBlock<float> copyBlock (meterCopy.getArrayOfWritePointers(), (size_t) chans, (size_t) n);
+        const auto up = oversampler->processSamplesUp (copyBlock);
+        float tp = 0.0f;
+        for (size_t c = 0; c < up.getNumChannels(); ++c)
+        {
+            const auto range = juce::FloatVectorOperations::findMinAndMax (up.getChannelPointer (c), (int) up.getNumSamples());
+            tp = juce::jmax (tp, -range.getStart(), range.getEnd());
+        }
+        truePeakDb.store (juce::Decibels::gainToDecibels (tp, -100.0f));
+    }
+    if (chans > 1)
+    {
+        double lr = 0.0, ll = 0.0, rr = 0.0;
+        const auto* a = buffer.getReadPointer (0);
+        const auto* b = buffer.getReadPointer (1);
+        for (int i = 0; i < n; ++i) { lr += a[i] * b[i]; ll += a[i] * a[i]; rr += b[i] * b[i]; }
+        if (ll * rr > 1.0e-12)
+            correlation.store ((float) (lr / std::sqrt (ll * rr)));
+    }
     for (int c = 0; c < 2; ++c)
         outPeak[c].store (buffer.getMagnitude (juce::jmin (c, chans - 1), 0, n));
     outPeakDb.store (juce::Decibels::gainToDecibels (buffer.getMagnitude (0, n), -100.0f));

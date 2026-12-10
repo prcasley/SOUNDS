@@ -1,13 +1,21 @@
-# Monarch
+# Monarch and Specter
 
-A mastering plugin built like a piece of rack hardware, with an LCD, LED meters and an interface that reacts to the music.
-Loads in FL Studio, Ableton Live, Reaper, Cubase and other hosts as a VST3 (and Audio Unit on macOS).
+Two plugins that share one futuristic glass interface. Both load in FL Studio, Ableton Live, Reaper,
+Cubase and other hosts as VST3 (and Audio Unit on macOS).
+
+- **Monarch M-1** is a mastering processor: tone, compression, saturation, width and a limiter, with
+  one-press auto-mastering.
+- **Specter S-1** is a polyphonic synth that ships with 16 preloaded instruments.
 
 ![Monarch](docs/screenshot.png)
 
+![Specter](docs/specter.png)
+
+# Monarch
+
 ## What it does
 
-A rack-style mastering processor. Signal runs left to right through five modules:
+Signal runs left to right through five modules:
 
 | Module | Controls |
 |---|---|
@@ -22,27 +30,59 @@ Top row:
 - **POWER** (the big encoder): gain into the chain, 0 to +18 dB.
 - **ARISE**: listens to what is playing and moves POWER until loudness reaches **TARGET**. It leaves every
   other control alone, so pick a preset or dial a sound first. Play the loudest part before pressing it.
-- **PRESET** buttons step through eight factory presets (also visible to the host as programs).
+- **PRESET** buttons step through 14 factory presets: eight for the master, six for single instruments
+  and buses (drums, 808, vocal, keys, synth, guitar). The host sees them as programs.
 - **COMPARE A/B** keeps two versions of the settings and flips between them. The two slots last while the
   window is open.
-- **LCD**: preset, spectrum, loudness, peak, gain reduction, and **MIX RANK** (S is within 0.75 dB of the
+- **MATCH**: when on, BYPASS plays the untouched signal at the same loudness as the processed one, so
+  you judge the sound and not the volume.
+- **HUD**: preset, spectrum, loudness against target, true peak, gain reduction, and **MIX RANK** (S is within 0.75 dB of the
   target, E is more than 8 dB away).
-- **Meters**: input, gain reduction, output.
+- **Meters**: input, gain reduction, output. Small displays in the modules show the EQ curve, the
+  saturation curve, stereo phase, and gain-reduction history.
 
 Double-click any control to reset it.
 
 ### Limits to know about
 
 - The loudness reading approximates short-term LUFS. It is not a certified BS.1770 meter.
-- The limiter is a look-ahead sample-peak limiter, not a true-peak one. Leave about 1 dB of ceiling for streaming.
+- The limiter is a look-ahead sample-peak limiter. The HUD shows a 4x-oversampled true-peak reading
+  beside it; leave about 1 dB of ceiling for streaming.
 - The limiter adds 2 ms of latency, which the plugin reports to the host.
 - No user-saved presets yet; the host's own preset system saves and restores all settings.
 
+# Specter
+
+A polyphonic synth with instruments ready to play. Step through them with the INSTRUMENT buttons,
+play the on-screen keyboard or send MIDI.
+
+| Category | Instruments |
+|---|---|
+| Keys | Glass Keys, Velvet EP, Night Organ |
+| Bass | Abyss 808, Shadow Reese, Rubber Bass |
+| Lead | Monarch Lead, Saw Blade |
+| Pad | Violet Pad, Glass Choir |
+| Pluck | Neon Pluck, Crystal Pluck |
+| Bell, Brass, Strings, FX | Rune Bell, Iron Brass, Night Strings, Dark Sweep |
+
+Every instrument is a starting point: all controls stay live.
+
+- **OSC**: two oscillators (sine, saw, square, triangle), mix, tuning, FM from oscillator 2 into 1,
+  unison of 1 to 7 voices with detune, a sub oscillator and noise.
+- **FILTER**: low-pass, band-pass or high-pass, with its own attack and decay. The big encoder is the
+  cutoff; RESO and ENV AMT sit beside it.
+- **AMP**: attack, decay, sustain, release.
+- **MOD**: one LFO aimed at pitch or filter, glide, and a MONO switch for basses and leads.
+- **FX**: drive, chorus, ping-pong delay, reverb. A limiter on the output prevents clipping.
+
+Limits: 16 voices, no user-saved presets yet (the host saves all settings), no wavetable import, and the
+delay time is fixed.
+
 ## Install (Windows)
 
-1. Open the **Actions** tab of this repository, pick the latest successful **Build** run, and download `Monarch-Windows`.
-2. Copy the `Monarch.vst3` folder into `C:\Program Files\Common Files\VST3\`.
-3. In FL Studio: Options > Manage plugins > Find installed plugins. Monarch appears under Effects.
+1. Open the **Actions** tab of this repository, pick the latest successful **Build** run, and download `Plugins-Windows`.
+2. Copy the `Monarch.vst3` and `Specter.vst3` folders into `C:\Program Files\Common Files\VST3\`.
+3. In FL Studio: Options > Manage plugins > Find installed plugins. Monarch appears under Effects, Specter under Generators.
 
 ## Build from source
 
@@ -53,7 +93,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-The plugin is written to `build/Monarch_artefacts/Release/VST3/`.
+The plugins are written to `build/Monarch_artefacts/Release/VST3/` and `build/Specter_artefacts/Release/VST3/`.
 
 Self-test (processes audio, presses ARISE, checks the ceiling, saves a screenshot):
 
@@ -63,13 +103,22 @@ cmake --build build --config Release --target MonarchSelfTest
 ./build/MonarchSelfTest_artefacts/Release/MonarchSelfTest screenshot.png
 ```
 
+Specter check (plays every instrument, checks the output, writes an audio tour):
+
+```bash
+cmake --build build --config Release --target SpecterDemo
+./build/SpecterDemo_artefacts/Release/SpecterDemo tour.wav specter.png
+```
+
 ## Layout
 
 ```
 Source/Dsp.h              compressor and loudness meter
 Source/PluginProcessor.*  parameters and the audio chain
 Source/Presets.h          factory presets
-Source/Look.*             hardware drawing: knobs, switches, LEDs, buttons, fonts
+Source/Look.*             shared drawing: light-ring knobs, encoder, glass panels, selectors, fonts
+Specter/                  the synth: engine, instruments, front panel
+tools/SpecterDemo.cpp     Specter check and audio tour
 Source/PluginEditor.*     the front panel and its animation
 Resources/fonts/          embedded typefaces (Open Font License)
 tools/SelfTest.cpp        headless check
@@ -82,5 +131,5 @@ DESIGN.md                 colours, type, layout and motion rules
 
 ## Licence note
 
-Monarch is built with [JUCE](https://juce.com). Before distributing builds, choose one of JUCE's
+Both plugins are built with [JUCE](https://juce.com). Before distributing builds, choose one of JUCE's
 licence options (open-source under AGPLv3, or a JUCE licence) and add the matching licence file here.

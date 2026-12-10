@@ -1,7 +1,7 @@
 # Monarch design system
 
-The look is a dark "shadow" theme built as a piece of rack hardware: a brushed dark faceplate,
-purple energy, cyan for readouts. It should feel like a machine bolted into a studio rack.
+The look is a dark "shadow" theme built as a futuristic glass console: light, not metal.
+Purple energy, cyan for readouts.
 All artwork is drawn in code. Do not add character art, logos or names from any anime, game or other
 franchise; the plugin is meant to be released publicly.
 
@@ -9,12 +9,8 @@ franchise; the plugin is meant to be released publicly.
 
 | Token | Hex | Use |
 |---|---|---|
-| plate | `#1B1924` to `#0D0C13` | Faceplate, top to bottom, with brushed grain |
-| recess | `#0A0910` | Sunken module panels |
-| lcd | `#0B0720` to `#150B30` | LCD and readout windows |
-| well | `#070A14` | Knob centres, orb centre |
-| border | `#2A2046` | Card and section borders |
-| track | `#241B3A` | Unfilled part of a knob arc |
+| ground | `#05040C` to `#030208` | Window background |
+| core | `#0B0918` | Knob and encoder centres |
 | purple | `#9333EA` | Knob arcs, glow |
 | violet | `#6D28D9` | Primary button |
 | lilac | `#C084FC` | Section and module labels |
@@ -34,32 +30,40 @@ Fonts are embedded (SIL Open Font License, see `Resources/fonts/OFL.txt`).
 - Orbitron Black: logo, ARISE, rank letter.
 - Orbitron Bold: module titles, control labels, preset name. Always upper case, wide tracking.
 - Rajdhani SemiBold: secondary captions.
-- Share Tech Mono: everything on a display (LCD, readout windows, switch legends).
+- Share Tech Mono: every value and everything on a display.
 
 ## Materials
 
-- **Faceplate**: vertical gradient with fine horizontal grain, rack ears with slotted screws and vents.
-- **Recess**: anything sunken (modules, LCD bezel, readout windows, button wells) is darker than the
-  plate, shadowed on its top edge and highlighted on its bottom edge.
-- **Knob**: drop shadow, knurled skirt, cap lit from above, pale pointer. A ring of LEDs outside the
-  skirt shows the value; bipolar controls light from the centre.
-- **Switch**: stepped controls are pointer ("chicken head") switches with printed legends and one lit
-  LED per position. Use a switch, never a knob, for a control with fixed positions.
-- **Button**: bevelled cap in a well. Toggles carry an amber lamp. ARISE is the only lit purple cap.
-- **Display**: values appear only on LCD-style windows, in mono type, cyan on deep violet, with scanlines.
+The style is a glass console lit from inside: no screws, no brushed metal.
+
+- **Ground**: near-black (`#05040C` to `#030208`) with a faint dot grid, a purple or cyan glow behind
+  the main encoder, a neon line along the top and bottom edges, and HUD brackets in the corners.
+- **Glass panel**: every module and the HUD. Faint white fill, purple outline, one cut corner, and a
+  luminous top edge that fades from cyan to nothing.
+- **Light-ring knob**: a thin arc shows the value (from the centre for bipolar controls), with a soft
+  halo. The value is printed inside the knob in mono type. No separate readout window.
+- **Segment selector**: a control with fixed positions is a row of segments; the chosen one is lit
+  cyan. Never use a knob for fixed positions.
+- **Main encoder**: tick ring that turns slowly, a segmented value arc from cyan to purple, counter-turning
+  inner arcs, and a glowing core that shows the value in large type.
+- **Button**: glass with a cut corner and a neon outline. Toggles turn amber when on. The main action
+  (ARISE) is the only filled, glowing button.
+- **Mini display**: small dark window inside a module that draws what the module is doing
+  (EQ curve, saturation curve, phase, gain-reduction history, filter shape, envelope).
+
+Each product keeps the system but leads with one accent: Monarch purple, Specter cyan.
 
 ## Layout
 
-Fixed 1200 x 730 window. Rack ears 40 wide each side.
-Top row: LCD (548 x 244) | preset and target | POWER encoder (204) | ARISE and power readout | meters.
-Bottom row: five modules, TONE 310, GLUE 240, AURA / WIDTH / LIMIT 166 each, gap 10.
-Each module: title bar, knob row with a readout window under each knob, then a switch row.
+Fixed 1200-wide window, outer margin 56. Header 64 high. Top row 244 high: HUD (548 wide) | preset
+buttons | main encoder (212) | secondary controls | meters. Below: five glass modules, gap 10.
+Monarch is 664 high. Specter is 716 high and adds a keyboard under the modules.
 
 ## Motion
 
-- The encoder's LED ring and the ARISE lamp breathe on a 3.4 s cycle and brighten with output level.
-- LCD spectrum is segmented, with falling peak markers; it idles at a low shimmer when silent.
-- LED meters rise fast and fall slowly. Gain reduction reads downward in amber.
-- The LCD status line ends in a blinking cursor.
+- The encoder's arc and core breathe on a 3.4 s cycle and brighten with output level; its rings turn slowly.
+- The HUD spectrum (Monarch) or scope (Specter) is a glowing line; a scan line sweeps down the glass.
+- Meters rise fast and fall slowly, with a white peak-hold tick. Gain reduction reads downward in amber.
+- The HUD status line ends in a blinking cursor.
 
 Motion reacts to the audio. Nothing flashes, and nothing animates faster than the music.

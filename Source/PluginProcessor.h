@@ -47,6 +47,8 @@ public:
     std::atomic<float> outPeakDb { -100.0f };
     std::atomic<float> lufs { -100.0f };
     std::atomic<float> reductionDb { 0.0f };
+    std::atomic<float> truePeakDb { -100.0f };   // 4x oversampled estimate of the inter-sample peak
+    std::atomic<float> correlation { 1.0f };     // stereo phase correlation, -1..+1
 
     /** Copies the newest block of output samples for the spectrum display. Returns false if none is ready. */
     bool pullSpectrumBlock (float* dest);
@@ -59,14 +61,18 @@ private:
     std::atomic<float>* raw (const char* id) { return apvts.getRawParameterValue (id); }
 
     std::atomic<float> *pPower, *pTrim, *pLow, *pTilt, *pAir, *pLowCut, *pGlue, *pGlueMix, *pAttack, *pRelease,
-                       *pAura, *pAuraMode, *pWidth, *pMonoBass, *pCeiling, *pLimRelease, *pBypass;
+                       *pAura, *pAuraMode, *pWidth, *pMonoBass, *pCeiling, *pLimRelease, *pBypass, *pMatch;
 
     juce::SmoothedValue<float> drive, width, auraMix, glueMix;
     Filter lowCut, lowShelf, tiltLow, tiltHigh, airShelf;
     juce::dsp::IIR::Filter<float> sideHighpass;
     monarch::GlueCompressor glue;
     monarch::BrickwallLimiter limiter;
-    monarch::LoudnessMeter loudness;
+    monarch::LoudnessMeter loudness, loudnessIn;
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
+    juce::AudioBuffer<float> meterCopy;
+    juce::SmoothedValue<float> matchGain;
+    float matchDb = 0.0f;
     juce::AudioBuffer<float> dry;
     float dcIn[2] {}, dcOut[2] {};
     float lastLow = 1000.0f, lastTilt = 1000.0f, lastAir = 1000.0f;

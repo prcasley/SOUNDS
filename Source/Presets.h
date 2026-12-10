@@ -22,6 +22,13 @@ inline constexpr Preset presets[] = {
     { "WIDE POP",        { 40,   0,    0.5f, 1.0f, 2.0f, 2,  35,   100, 3,  1,  18,  0,   130,  2,   -1.0f, 1,  -10 } },
     { "BOOM BAP GLUE",   { 40,   0,    1.5f, -0.5f, 0,   2,  70,   70,  2,  1,  40,  1,   100,  1,   -1.0f, 1,  -11 } },
     { "VOCAL FORWARD",   { 35,   0,    -1.0f, 1.5f, 2.5f, 3, 40,   100, 3,  1,  15,  0,   108,  3,   -1.0f, 1,  -11 } },
+    // Instrument and bus presets: put Monarch on a single track or group.
+    { "BUS DRUMS PUNCH", { 30,   0,    1.0f, 0.5f, 1.5f, 1,  60,   65,  3,  0,  35,  2,   100,  1,   -1.0f, 0,  -10 } },
+    { "BUS 808 WEIGHT",  { 30,   0,    2.5f, -1.0f, -1.0f, 1, 35,  100, 2,  2,  55,  1,   60,   3,   -1.0f, 1,  -10 } },
+    { "BUS VOCAL SHINE", { 25,   0,    -1.5f, 1.0f, 3.0f, 3, 45,   100, 1,  1,  12,  0,   100,  0,   -1.5f, 1,  -14 } },
+    { "BUS KEYS WARM",   { 25,   0,    0.5f, -1.0f, 0.5f, 2, 30,   100, 3,  2,  30,  1,   115,  2,   -1.5f, 2,  -14 } },
+    { "BUS SYNTH WIDE",  { 30,   0,    0,    1.0f, 2.0f, 2,  30,   100, 3,  1,  20,  0,   140,  2,   -1.0f, 1,  -12 } },
+    { "BUS GUITAR EDGE", { 30,   0,    -0.5f, 1.0f, 1.0f, 3, 50,   80,  2,  1,  45,  1,   110,  1,   -1.0f, 1,  -12 } },
 };
 
 inline constexpr int numPresets = (int) (sizeof (presets) / sizeof (presets[0]));

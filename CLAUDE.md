@@ -21,8 +21,21 @@ Order of work: finish and approve the plugin first, then 2 and 3.
   API and browser builds get it too.
 - Parameters keep stable IDs; the API will use the same names. Never rename or remove one:
   `power`, `trim`, `low`, `tilt`, `air`, `lowcut`, `glue`, `gluemix`, `attack`, `release`, `aura`,
-  `auramode`, `width`, `monobass`, `ceiling`, `limrelease`, `target`, `bypass`.
+  `auramode`, `width`, `monobass`, `ceiling`, `limrelease`, `target`, `bypass`, `match`.
 - Factory presets live in `Source/Presets.h`; add a column there when adding a parameter.
+
+## Specter (the synth)
+
+- Lives in `Specter/`; shares `Source/Look.*` and `Source/Dsp.h` with Monarch. Instruments are rows in
+  `Specter/SpecterPresets.h`. Its parameter IDs are also stable.
+- After changing it, run `SpecterDemo` (see README); it must print `PASS`.
+
+## Boundary on "copying" other plugins
+
+The owner asked (2026-12-10) to learn from the best-selling plugins. Do that from public feature
+lists, manuals and published DSP techniques, and write original code. Do not decompile, disassemble or
+otherwise reverse-engineer commercial plugin binaries, and do not copy their presets, wavetables, samples,
+names or artwork.
 
 ## Rules
 

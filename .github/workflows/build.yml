@@ -17,13 +17,18 @@ jobs:
       - name: Build
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMONARCH_TOOLS=ON
-          cmake --build build --target MonarchSelfTest
+          cmake --build build --target MonarchSelfTest SpecterDemo
       - name: Run self-test
-        run: xvfb-run -a ./build/MonarchSelfTest_artefacts/Release/MonarchSelfTest screenshot.png
+        run: |
+          xvfb-run -a ./build/MonarchSelfTest_artefacts/Release/MonarchSelfTest screenshot.png
+          xvfb-run -a ./build/SpecterDemo_artefacts/Release/SpecterDemo specter-tour.wav specter.png
       - uses: actions/upload-artifact@v4
         with:
-          name: screenshot
-          path: screenshot.png
+          name: test-output
+          path: |
+            screenshot.png
+            specter.png
+            specter-tour.wav
 
   windows:
     name: Windows VST3
@@ -33,13 +38,15 @@ jobs:
       - name: Build
         run: |
           cmake -B build
-          cmake --build build --config Release --target Monarch_VST3 Monarch_Standalone
+          cmake --build build --config Release --target Monarch_VST3 Monarch_Standalone Specter_VST3 Specter_Standalone
       - uses: actions/upload-artifact@v4
         with:
-          name: Monarch-Windows
+          name: Plugins-Windows
           path: |
             build/Monarch_artefacts/Release/VST3
             build/Monarch_artefacts/Release/Standalone
+            build/Specter_artefacts/Release/VST3
+            build/Specter_artefacts/Release/Standalone
 
   macos:
     name: macOS VST3 + AU
@@ -49,10 +56,12 @@ jobs:
       - name: Build
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
-          cmake --build build --config Release --target Monarch_VST3 Monarch_AU
+          cmake --build build --config Release --target Monarch_VST3 Monarch_AU Specter_VST3 Specter_AU
       - uses: actions/upload-artifact@v4
         with:
-          name: Monarch-macOS
+          name: Plugins-macOS
           path: |
             build/Monarch_artefacts/Release/VST3
             build/Monarch_artefacts/Release/AU
+            build/Specter_artefacts/Release/VST3
+            build/Specter_artefacts/Release/AU
