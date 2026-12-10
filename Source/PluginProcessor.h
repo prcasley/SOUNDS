@@ -62,7 +62,7 @@ private:
     juce::SmoothedValue<float> drive, width, auraMix;
     juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>> lowShelf, highShelf;
     monarch::GlueCompressor glue;
-    juce::dsp::Limiter<float> limiter;
+    monarch::BrickwallLimiter limiter;
     monarch::LoudnessMeter loudness;
     float lastTilt = 1000.0f;
     double sr = 44100.0;

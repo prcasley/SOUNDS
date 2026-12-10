@@ -26,4 +26,6 @@ Order of work: finish and approve the plugin first, then 2 and 3.
 
 - Follow `DESIGN.md` for anything visual. No franchise art, names or logos.
 - Run the self-test before every commit (see README). It must print `PASS`.
+- `tools/Render.cpp` (WAV in, mastered WAV out, with `--arise`) is the starting point for the API.
+- After changing the DSP, rebuild the drum kit with `tools/make_kit.py`; it must also print `PASS`.
 - Do not commit build output.

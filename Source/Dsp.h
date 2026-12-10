@@ -54,6 +54,75 @@ struct GlueCompressor
     float env = 0.0f, atk = 0.0f, rel = 0.0f;
 };
 
+/** Look-ahead brickwall limiter. The audio is delayed by the look-ahead time so the gain is already
+    down when a peak arrives: output never exceeds the ceiling and transients are not clipped.
+    Adds no gain of its own. */
+struct BrickwallLimiter
+{
+    void prepare (double sampleRate, int channels)
+    {
+        lookahead = juce::jmax (8, (int) (0.002 * sampleRate));
+        delay.setSize (channels, lookahead);
+        delay.clear();
+        needed.assign ((size_t) lookahead + 1, 1.0f);
+        minima.assign ((size_t) lookahead, 1.0f);
+        pos = minPos = neededPos = 0;
+        minSum = (float) lookahead;
+        held = 1.0f;
+        release = std::exp (-1.0f / (0.12f * (float) sampleRate));
+    }
+
+    int getLatency() const { return lookahead; }
+
+    /** Returns the largest gain reduction (dB, >= 0) applied during the block. */
+    float process (juce::AudioBuffer<float>& buf, float ceilingDb)
+    {
+        const float ceiling = juce::Decibels::decibelsToGain (ceilingDb);
+        const int chans = juce::jmin (buf.getNumChannels(), delay.getNumChannels());
+        float lowest = 1.0f;
+
+        for (int i = 0; i < buf.getNumSamples(); ++i)
+        {
+            float peak = 0.0f;
+            for (int c = 0; c < chans; ++c)
+                peak = juce::jmax (peak, std::abs (buf.getSample (c, i)));
+
+            // gain this sample needs, with a smooth release back to 1
+            const float want = peak > ceiling ? ceiling / peak : 1.0f;
+            held = juce::jmin (want, release * held + (1.0f - release));
+            needed[(size_t) neededPos] = held;
+            neededPos = (neededPos + 1) % (int) needed.size();
+
+            // lowest needed gain across the look-ahead window, then averaged so the gain moves as a ramp
+            float windowMin = 1.0f;
+            for (float v : needed)
+                windowMin = juce::jmin (windowMin, v);
+            minSum += windowMin - minima[(size_t) minPos];
+            minima[(size_t) minPos] = windowMin;
+            minPos = (minPos + 1) % lookahead;
+            const float gain = juce::jlimit (0.0f, 1.0f, minSum / (float) lookahead);
+            lowest = juce::jmin (lowest, gain);
+
+            for (int c = 0; c < chans; ++c)
+            {
+                const float delayed = delay.getSample (c, pos);
+                delay.setSample (c, pos, buf.getSample (c, i));
+                buf.setSample (c, i, delayed * gain);
+            }
+            pos = (pos + 1) % lookahead;
+        }
+        // keep the running sum from drifting
+        minSum = 0.0f;
+        for (float v : minima) minSum += v;
+        return -juce::Decibels::gainToDecibels (lowest, -100.0f);
+    }
+
+    juce::AudioBuffer<float> delay;
+    std::vector<float> needed, minima;
+    int lookahead = 96, pos = 0, minPos = 0, neededPos = 0;
+    float minSum = 96.0f, held = 1.0f, release = 0.0f;
+};
+
 /** Loudness estimate: K-weighting (ITU-R BS.1770 filter shapes) and a 1 s exponential integrator.
     Reads close to short-term LUFS, without the standard's gating. */
 struct LoudnessMeter

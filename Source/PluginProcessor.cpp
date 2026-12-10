@@ -54,8 +54,8 @@ void MonarchProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
                                         (juce::uint32) juce::jmax (1, getTotalNumOutputChannels()) };
     lowShelf.prepare (spec);
     highShelf.prepare (spec);
-    limiter.prepare (spec);
-    limiter.setRelease (120.0f);
+    limiter.prepare (sampleRate, (int) spec.numChannels);
+    setLatencySamples (limiter.getLatency());
     glue.prepare (sampleRate);
     loudness.prepare (sampleRate, (int) spec.numChannels);
 
@@ -131,17 +131,12 @@ void MonarchProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             }
         }
 
-        // CEILING: limiter, then a hard safety clamp so nothing ever exceeds the ceiling.
+        // CEILING: look-ahead limiter. The clamp after it is only a safety net and should never engage.
         const float ceilingDb = pCeiling->load();
-        const float before = buffer.getMagnitude (0, n);
-        limiter.setThreshold (ceilingDb);
-        limiter.process (ctx);
+        gr += limiter.process (buffer, ceilingDb);
         const float ceilingGain = juce::Decibels::decibelsToGain (ceilingDb);
         for (int c = 0; c < chans; ++c)
             juce::FloatVectorOperations::clip (buffer.getWritePointer (c), buffer.getReadPointer (c), -ceilingGain, ceilingGain, n);
-        const float after = buffer.getMagnitude (0, n);
-        if (before > 1.0e-5f && after > 1.0e-5f)
-            gr += juce::jmax (0.0f, juce::Decibels::gainToDecibels (before) - juce::Decibels::gainToDecibels (after));
     }
 
     loudness.process (buffer);

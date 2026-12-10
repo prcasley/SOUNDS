@@ -27,7 +27,8 @@ afterwards. Double-click a knob to reset it.
 ### Limits to know about
 
 - The loudness reading approximates short-term LUFS. It is not a certified BS.1770 meter.
-- The limiter is a sample-peak limiter, not a true-peak one. Leave about 1 dB of ceiling for streaming.
+- The limiter is a look-ahead sample-peak limiter, not a true-peak one. Leave about 1 dB of ceiling for streaming.
+- The limiter adds 2 ms of latency, which the plugin reports to the host.
 - No presets or A/B compare yet.
 
 ## Install (Windows)
@@ -62,6 +63,9 @@ Source/Dsp.h              compressor and loudness meter
 Source/PluginProcessor.*  parameters and the audio chain
 Source/PluginEditor.*     the interface and its animation
 tools/SelfTest.cpp        headless check
+tools/Render.cpp          command-line renderer: WAV in, mastered WAV out
+tools/make_kit.py         builds and measures the drum kit
+kits/monarch-vol1/        Monarch Drum Kit Vol. 1 (17 one-shots and a demo beat)
 DESIGN.md                 colours, type, layout and motion rules
 ```
 

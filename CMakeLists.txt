@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # no VC++ redistributable needed
 
-option(MONARCH_TOOLS "Build the headless self-test / screenshot tool" OFF)
+option(MONARCH_TOOLS "Build the headless self-test and the offline renderer" OFF)
 
 # Use a local JUCE checkout if JUCE_DIR is given, otherwise download the pinned version.
 if(DEFINED JUCE_DIR)
@@ -65,4 +65,9 @@ if(MONARCH_TOOLS)
     target_sources(MonarchSelfTest PRIVATE tools/SelfTest.cpp)
     target_include_directories(MonarchSelfTest PRIVATE Source)
     target_link_libraries(MonarchSelfTest PRIVATE Monarch juce::juce_audio_utils juce::juce_dsp)
+
+    juce_add_console_app(MonarchRender PRODUCT_NAME "MonarchRender")
+    target_sources(MonarchRender PRIVATE tools/Render.cpp)
+    target_include_directories(MonarchRender PRIVATE Source)
+    target_link_libraries(MonarchRender PRIVATE Monarch juce::juce_audio_utils juce::juce_dsp)
 endif()
