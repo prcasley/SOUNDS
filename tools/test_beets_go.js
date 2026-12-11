@@ -162,12 +162,28 @@ const section = name => console.log(name);
     await page.click('#tabs button:has-text("THEORY")'); await page.click('#wAll');
     check(await page.evaluate(() => { const S = window.__beets.state; return S.songMode && S.song.join() === '0,1,2,3' && S.patterns.every(p => p.bass[0] >= 0) && document.querySelector('#modeSong').getAttribute('aria-pressed') === 'true'; }), 'WRITE ALL fills four patterns and switches to SONG');
     check(await page.evaluate(() => [...document.querySelectorAll('#steps li')].filter(l => l.classList.contains('done')).length) === 4, 'the guide ticks off drums, bass, melody and arrangement');
-    await page.click('#tabs button:has-text("PLAYLIST")'); await page.click('#song .clip button >> nth=0');
+    check(await page.evaluate(() => window.__beets.state.patterns.every(p => p.drums.some(r => r.some(x => x)))), 'after WRITE ALL every bar of the song has drums');
+    {
+      const r = await page.evaluate(() => {
+        const B = window.__beets, keep = JSON.stringify(B.state), S = B.state;
+        [1, 2, 3].forEach(i => { S.patterns[i].drums = S.patterns[i].drums.map(r => r.map(() => 0)); });
+        S.patterns[2].drums[0][0] = 1;                      // C has its own beat: it must be left alone
+        const filled = B.shareDrums().join(), mine = S.patterns[2].drums[0].join('') === '1000000000000000', same = JSON.stringify(S.patterns[1].drums) === JSON.stringify(S.patterns[S.pat].drums);
+        S.patterns[S.pat].drums = S.patterns[S.pat].drums.map(r => r.map(() => 0)); const none = B.shareDrums().length;
+        B.state = B.sanitise(JSON.parse(keep)); return { filled, mine, same, none };
+      });
+      check(r.filled === (await page.evaluate(() => window.__beets.state.pat) === 2 ? '1,3' : '1,3') && r.mine && r.same && r.none === 0, 'drums are copied only into patterns that have none, never over your own (' + r.filled + ')');
+    }
+    await page.click('#tabs button:has-text("PLAYLIST")');
+    check(await page.evaluate(() => { const B = window.__beets, S = B.state, keep = S.patterns[1].drums; S.patterns[1].drums = keep.map(r => r.map(() => 0)); document.querySelector('#patBtns button').click(); const tip = document.querySelector('#tip').textContent; S.patterns[1].drums = keep; return tip; }).then(t => t.includes('Pattern B has notes but no drums')), 'the playlist tip names patterns that would play without a beat');
+    await page.click('#patBtns button >> nth=2');
+    await page.click('#song .clip button >> nth=0');
     check(await page.evaluate(() => window.__beets.state.song[0]) === 2, 'tapping a playlist bar paints it with the selected pattern');
     await page.click('#modePat');
     check(await page.evaluate(() => window.__beets.state.songMode) === false, 'PAT and SONG switch what plays');
     await page.click('#modeSong'); await page.click('#play'); await page.waitForTimeout(900);
     check(/^\d+\.\d\.\d$/.test(await page.evaluate(() => document.querySelector('#pos b').textContent)) && await page.evaluate(() => document.querySelectorAll('#song .clip.now').length) === 1, 'the position display and the playlist follow playback');
+    check(await page.evaluate(() => document.querySelectorAll('#patBtns .sounding').length) === 1, 'the pattern that is sounding is marked');
     await page.click('#play');
     await page.click('#tabs button:has-text("PIANO ROLL")'); await page.selectOption('#scale', 'BLUES'); await page.click('#tabs button:has-text("THEORY")');
     check(await page.evaluate(() => document.querySelector('#wChords').disabled && document.querySelector('#chords p') !== null), 'scales without standard chords say so and switch the chord tools off');

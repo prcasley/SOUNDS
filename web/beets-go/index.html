@@ -38,6 +38,7 @@ select,textarea{font:inherit;color:var(--text);background:var(--core);border:1px
 select{font-family:'Share Tech Mono',monospace}
 input[type=range]{accent-color:var(--cyan);min-height:44px;width:120px;max-width:100%}
 canvas#spec{width:100%;height:44px;display:block;min-width:120px}
+.chip.sounding{box-shadow:inset 0 -4px 0 var(--amber)}
 .chip{position:relative;padding-left:26px}.chip::before{content:"";position:absolute;left:9px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:2px;background:var(--c)}
 .coach{display:flex;flex-direction:column;gap:8px}
 .steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
@@ -302,6 +303,12 @@ function writeMelody(rnd = Math.random) { // chord notes on the beats, steps of 
       p.keys[st].push(note); last = note;
     });
   });
+}
+function shareDrums() { // give patterns that have no drums a copy of the current pattern's, so a written song has a beat in every bar
+  const from = pattern(), filled = [];
+  if (!from.drums.some(r => r.some(x => x))) return filled;
+  S.patterns.forEach((p, i) => { if (p !== from && !p.drums.some(r => r.some(x => x))) { p.drums = from.drums.map(r => r.slice()); filled.push(i); } });
+  return filled;
 }
 function applyStyle(name) {
   const st = STYLES[name]; snapshot();
@@ -602,6 +609,7 @@ function markStep(i) {
   shownStep = i;
 }
 function showPosition(cur) {
+  [...$("patBtns").children].forEach((b, i) => b.classList.toggle("sounding", !!cur && cur.p === i));
   $("pos").firstElementChild.textContent = cur ? ((S.songMode ? cur.bar % S.song.length : 0) + 1) + "." + (Math.floor(cur.i / 4) + 1) + "." + (cur.i % 4 + 1) : "1.1.1";
   [...$("song").children].forEach((c, i) => c.classList.toggle("now", !!cur && S.songMode && cur.bar % S.song.length === i));
 }
@@ -674,7 +682,8 @@ function coach() {
                     : "Start pattern " + L + " with the kick on beat 1. Put the snare or clap on beat 3 for a half-time trap bounce, or on beats 2 and 4 for boom bap and house. Then fill the hats. SHOW WHERE HITS GO marks where the chosen style puts them, or WRITE BEAT writes it for you.",
     roll: roll === "bass" ? (cur.bass ? "The bass should mostly land with the kick. Keep to the ROOT and CHORD rows and move one or two rows at a time." : "Put a bass note where your kicks are, on the row marked ROOT. That alone makes it sound like a record. Then move a note or two to a CHORD row.")
                           : (cur.keys ? "Leave gaps: a melody needs rests. End a phrase on ROOT to make it feel finished, or on another CHORD row to leave it open." : "Tap a few squares on the CHORD and ROOT rows, landing on beats 1 and 3. Turn on CHORD MODE to lay down three-note chords with one tap, or let THEORY write a first idea."),
-    playlist: arranged ? "Songs usually build: start with fewer parts, bring everything in, then drop something out before the end. Paint the bars and press SONG to hear it." : "Copy pattern A to B with COPY TO NEXT, change something in B, then paint the bars here: for example A A B A. Each block shows which parts that pattern has.",
+    playlist: S.song.some(p => !all[p].drums && (all[p].bass || all[p].keys)) ? "Pattern " + [...new Set(S.song)].filter(p => !all[p].drums && (all[p].bass || all[p].keys)).map(p => LETTERS[p]).join(", ") + " has notes but no drums, so those bars will play without a beat. Select a pattern that has drums and press COPY TO NEXT, or open the pattern and tap some in."
+            : arranged ? "Songs usually build: start with fewer parts, bring everything in, then drop something out before the end. Paint the bars and press SONG to hear it." : "Copy pattern A to B with COPY TO NEXT, change something in B, then paint the bars here: for example A A B A. Each block shows which parts that pattern has.",
     mixer: "Start with the kick and bass loud and everything else under them. If the master meter sits at the top, pull the faders down, not the master up. DRIVE adds grit; GLUE squeezes the mix together.",
     theory: "Pick a mood, then WRITE ALL for a full sketch in your key: chords, a bass line on their roots and a melody on top. Change the key or scale in PIANO ROLL and the notes follow.",
     file: "EXPORT saves the playlist when SONG is on, or four loops of this pattern when PAT is on.",
@@ -723,7 +732,11 @@ const wrote = what => { changed(); syncPatterns(); say(what + " written to patte
 $("wChords").addEventListener("click", () => { writeChords(); wrote("Chords"); });
 $("wBass").addEventListener("click", () => { writeBass(); wrote("Bass line"); });
 $("wMelody").addEventListener("click", () => { writeMelody(); wrote("Melody"); });
-$("wAll").addEventListener("click", () => { const before = JSON.stringify(S); writeChords(); writeBass(); writeMelody(); undoState = before; S.song = [0, 1, 2, 3]; S.songMode = true; changed(); syncPatterns(); syncMode(); say("Chords, bass and melody written. SONG is on: press PLAY."); });
+$("wAll").addEventListener("click", () => {
+  const before = JSON.stringify(S); writeChords(); writeBass(); writeMelody(); undoState = before;
+  const carried = shareDrums(); S.song = [0, 1, 2, 3]; S.songMode = true; changed(); syncPatterns(); syncMode();
+  say("Chords, bass and melody written" + (carried.length ? ", and pattern " + LETTERS[S.pat] + "'s drums copied to " + carried.map(i => LETTERS[i]).join(", ") : "") + ". SONG is on: press PLAY.");
+});
 $("undo").addEventListener("click", () => { if (!undoState) return say("Nothing to undo"); const back = JSON.parse(undoState); undoState = null; S = sanitise(back); changed(); syncAll(); say("Undone"); });
 $("copyPat").addEventListener("click", () => { snapshot(); const to = (S.pat + 1) % 4; S.patterns[to] = JSON.parse(JSON.stringify(pattern())); changed(); buildSong(); say("Pattern " + LETTERS[S.pat] + " copied to " + LETTERS[to]); });
 $("clearPat").addEventListener("click", () => { snapshot(); S.patterns[S.pat] = emptyPattern(); changed(); syncPatterns(); say("Pattern " + LETTERS[S.pat] + " cleared"); });
@@ -744,7 +757,10 @@ function frame() {
   if (live && playing) {
     const now = live.ctx.currentTime; let cur = null;
     while (queue.length && queue[0].t <= now) cur = queue.shift();
-    if (cur) { markStep(S.songMode && cur.p !== S.pat ? -1 : cur.i); showPosition(cur); }
+    if (cur) {
+      markStep(S.songMode && cur.p !== S.pat ? -1 : cur.i); showPosition(cur);
+      if (S.songMode && cur.p !== S.pat && cur.i === 0) say("Playing pattern " + LETTERS[cur.p] + ". You are looking at " + LETTERS[S.pat] + ": tap " + LETTERS[cur.p] + " above to see it move.");
+    }
   }
   if (view === "mixer") for (let i = 0; i < 8; i++) { // strips 0 to 6, then the master
     const level = live && playing ? peakOf(i < 7 ? live.meters[i] : live.analyser) : 0;
@@ -765,7 +781,7 @@ function frame() {
 }
 
 restore(); syncAll(); showView("rack"); say("Tap PLAY. Tap any square to add or remove a hit."); requestAnimationFrame(frame);
-window.__beets = { get state() { return S; }, set state(v) { S = v; }, renderSong, encode, decode, demoState, valid, sanitise, chordInfo, voiced, writeChords, writeBass, writeMelody, applyStyle, degreeToMidi, KITS, STYLES, PROGRESSIONS, SCALES, BASS_SOUNDS, KEY_SOUNDS }; // for automated checks
+window.__beets = { get state() { return S; }, set state(v) { S = v; }, renderSong, encode, decode, demoState, valid, sanitise, chordInfo, voiced, writeChords, writeBass, writeMelody, applyStyle, shareDrums, degreeToMidi, KITS, STYLES, PROGRESSIONS, SCALES, BASS_SOUNDS, KEY_SOUNDS }; // for automated checks
 </script>
 </body>
 </html>
