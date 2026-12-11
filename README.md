@@ -18,6 +18,29 @@ Cubase and other hosts as VST3 (and Audio Unit on macOS).
 
 ![Oracle](docs/oracle.png)
 
+# BEETS GO
+
+A beat studio that runs in a web browser, so it works on a phone, tablet, Windows PC or Mac with nothing
+to install. It is one file: `web/beets-go/index.html`.
+
+![BEETS GO](docs/beets-go.png)
+
+- **Drums**: seven-track step sequencer, six kits (Trap, Drill, Boom Bap, House, 808, Lo-Fi) and seven
+  one-tap styles that write a beat and set the tempo.
+- **Bass**: 808, 808 with drill-style glide, sub, reese and FM.
+- **Melody**: nine sounds, up to six notes per step, and a chord mode that places a three-note chord per tap.
+- **Theory**: every note is locked to the chosen key and scale. The THEORY tab lists the chords the scale
+  makes (with Roman numerals, spelled with the right sharps or flats), offers seven progressions, and can
+  write chords, a bass line that follows the roots, and a melody that lands on chord notes.
+- **Song**: four patterns chained into up to 16 bars. **Mix**: seven faders with mutes, plus master drive,
+  glue and volume.
+- **Export**: MP3. Beats are kept in the browser and can be moved between devices as a copied beat code.
+
+Limits: the sounds are synthesised, not recorded samples; no audio recording or sample import; one bar
+per pattern; no live collaboration.
+
+Check it: `node tools/test_beets_go.js` (needs Playwright with Chromium). It must print `PASS`.
+
 # Monarch
 
 ## What it does
@@ -178,6 +201,8 @@ tools/SpecterTests.cpp    Specter stress tests
 tools/WardenTests.cpp     Warden stress tests
 tools/OracleTests.cpp     Oracle stress tests, including loudness reference tones
 tools/TestKit.h           shared test helpers
+tools/test_beets_go.js    BEETS GO browser checks
+web/beets-go/index.html   BEETS GO, the browser beat studio
 Source/PluginEditor.*     the front panel and its animation
 Resources/fonts/          embedded typefaces (Open Font License)
 tools/SelfTest.cpp        headless check

@@ -42,6 +42,18 @@ Four plugins, one look: Specter (makes sounds), Warden (mixes a track), Monarch 
   with a generic shelf: that reads 0.26 dB off at 1 kHz, and the reference-tone test will fail.
 - Each plugin has `tools/<Name>Tests.cpp`; all four must print `PASS`.
 
+## BEETS GO (the browser studio)
+
+- One self-contained file, `web/beets-go/index.html`, also published as a Claude artifact. It is the first
+  step of end goal 3 (in a browser). Its sounds are a JavaScript re-creation, not the C++ engines.
+- Keep it a single file with no build step. The only outside resources are Google Fonts and the lamejs MP3
+  encoder from jsdelivr; an artifact's content policy blocks most other hosts.
+- Inside an artifact, files can only be saved through the `downloads` capability, which does not accept WAV.
+  That is why export is MP3.
+- Saved beats (browser storage and beat codes) use `v: 1`. Anything read back goes through `sanitise()`;
+  keep old beats loading when the format grows.
+- Chord and note spelling is tested against known keys in `tools/test_beets_go.js`. Run it after any change.
+
 ## Boundary on "copying" other plugins
 
 The owner asked (2026-12-10) to learn from the best-selling plugins. Do that from public feature

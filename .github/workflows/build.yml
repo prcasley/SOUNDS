@@ -30,6 +30,11 @@ jobs:
           xvfb-run -a ./build/SpecterDemo_artefacts/Release/SpecterDemo specter-tour.wav specter.png
           python3 -m pip install --quiet numpy
           python3 tools/make_kit.py build/MonarchRender_artefacts/Release/MonarchRender
+      - name: BEETS GO browser checks
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tools/test_beets_go.js
       - name: pluginval (strictness 10)
         run: |
           curl -sLO "$PLUGINVAL/pluginval_Linux.zip" && unzip -q pluginval_Linux.zip
