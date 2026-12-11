@@ -25,16 +25,27 @@ to install. It is one file: `web/beets-go/index.html`.
 
 ![BEETS GO](docs/beets-go.png)
 
-- **Drums**: seven-track step sequencer, six kits (Trap, Drill, Boom Bap, House, 808, Lo-Fi) and seven
-  one-tap styles that write a beat and set the tempo.
-- **Bass**: 808, 808 with drill-style glide, sub, reese and FM.
-- **Melody**: nine sounds, up to six notes per step, and a chord mode that places a three-note chord per tap.
-- **Theory**: every note is locked to the chosen key and scale. The THEORY tab lists the chords the scale
-  makes (with Roman numerals, spelled with the right sharps or flats), offers seven progressions, and can
-  write chords, a bass line that follows the roots, and a melody that lands on chord notes.
-- **Song**: four patterns chained into up to 16 bars. **Mix**: seven faders with mutes, plus master drive,
-  glue and volume.
-- **Export**: MP3. Beats are kept in the browser and can be moved between devices as a copied beat code.
+It is laid out like a DAW, with the views those programs share:
+
+- **Transport bar**: PLAY, PAT or SONG (loop one pattern, or play the playlist), a bar.beat.step display,
+  tempo, a metronome CLICK and swing.
+- **Channel rack**: seven drum rows of 16 steps under a beat ruler, each with a mute. Six kits (Trap,
+  Drill, Boom Bap, House, 808, Lo-Fi) and seven styles that write a beat and set the tempo. SHOW WHERE
+  HITS GO marks where the chosen style puts its hits so you can tap them in yourself. Two lanes at the
+  bottom mirror the bass and melody.
+- **Piano roll**: bass (five sounds, including an 808 with drill-style glide) or melody (nine sounds,
+  up to six notes per step, optional chord mode). Piano keys down the side; the root and the current
+  pattern's chord rows are marked.
+- **Playlist**: up to 16 bars of colour-coded pattern clips. Tap a bar to paint it with the selected pattern.
+- **Mixer**: seven channel strips with faders, meters and mutes, plus a master strip with drive and glue.
+- **Theory**: every note is locked to the chosen key and scale. Lists the chords the scale makes (Roman
+  numerals, correct sharps or flats), offers seven progressions, and can write chords, a bass line on
+  their roots, and a melody that lands on chord notes.
+- **Guide**: a five-step checklist (drums, bass, melody, arrange, mix and export) that ticks itself off,
+  with a plain-language tip for whatever view is open.
+- **File**: MP3 export, and beat codes for moving a beat between devices.
+
+![Piano roll](docs/beets-go-roll.png)
 
 Limits: the sounds are synthesised, not recorded samples; no audio recording or sample import; one bar
 per pattern; no live collaboration.

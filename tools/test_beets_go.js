@@ -66,6 +66,15 @@ const section = name => console.log(name);
     check(fast.bad === 0 && slow.bad === 0 && Math.abs(slow.seconds - (4 * 16 * 60 / 60 / 4 + 2.5)) < 0.05, 'fastest and slowest tempo render');
   }
 
+  {
+    const muted = await render('S.rowMute = [1,1,1,1,1,1,1]; S.mute = [0,0,0,0,0,1,1]');
+    check(muted.peak < 1e-6, 'muting every drum row silences the drums');
+    const a = await render('S.songMode = true'), b = await page.evaluate(async () => { const B = window.__beets; B.state = B.sanitise(B.demoState()); B.state.songMode = true; document.querySelector('#metro').click(); const r = await B.renderSong(); document.querySelector('#metro').click(); let sum = 0; const d = r.buffer.getChannelData(0); for (let i = 0; i < d.length; i++) sum += d[i] * d[i]; return 10 * Math.log10(sum / d.length + 1e-12); });
+    check(Math.abs(a.rms - b) < 1.5, 'the metronome click is never in an export');
+    const old = await page.evaluate(() => { const B = window.__beets, s = JSON.parse(JSON.stringify(B.demoState())); delete s.rowMute; delete s.style; delete s.kit; delete s.prog; return B.valid(s) && B.sanitise(s).rowMute.join('') === '0000000' && B.sanitise(s).style === 'TRAP'; });
+    check(old, 'beats saved by the earlier version still load');
+  }
+
   section('4. music theory is right');
   const theory = (key, scale) => page.evaluate(([key, scale]) => { const B = window.__beets; B.state = B.sanitise(B.demoState()); B.state.key = key; B.state.scale = scale; return [0,1,2,3,4,5,6].map(d => B.chordInfo(d)); }, [key, scale]);
   const names = async (key, scale) => (await theory(key, scale)).map(c => c.name).join(' ');
@@ -115,18 +124,34 @@ const section = name => console.log(name);
   section('5. the controls work');
   await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.__beets);
   {
+    await page.click('#tabs button:has-text("FILE")'); await page.click('#newBeat');
+    check(await page.evaluate(() => { const lis = [...document.querySelectorAll('#steps li')]; return lis.filter(l => l.classList.contains('done')).length === 0 && lis[0].classList.contains('next') && document.querySelector('#tip').textContent.includes('kick on beat 1'); }), 'an empty beat: the guide points at step 1 and says where the kick goes');
+    await page.click('#drumGrid .cell >> nth=0');
+    check(await page.evaluate(() => { const lis = [...document.querySelectorAll('#steps li')]; return lis[0].classList.contains('done') && lis[1].classList.contains('next'); }), 'placing a kick ticks off DRUMS and points at BASS');
+    await page.click('#undo'); await page.click('#undo');
+    await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.__beets);
+  }
+  {
     const before = await page.evaluate(() => window.__beets.state.patterns[0].drums[1][1]);
     await page.click('#drumGrid .cell >> nth=17');
     check(await page.evaluate(() => window.__beets.state.patterns[0].drums[1][1]) === 1 - before, 'tapping a drum square toggles it');
-    await page.click('#tabs button:has-text("BASS")'); await page.click('#bassGrid .cell >> nth=3');
+    await page.click('#tabs button:has-text("PIANO ROLL")'); await page.click('#rollBass'); await page.click('#rollGrid .cell >> nth=3');
     check(await page.evaluate(() => window.__beets.state.patterns[0].bass[3]) === 7, 'tapping a bass square places that note');
-    await page.click('#bassGrid .cell >> nth=19');
+    await page.click('#rollGrid .cell >> nth=19');
     check(await page.evaluate(() => window.__beets.state.patterns[0].bass[3]) === 6, 'bass holds one note per step');
-    await page.click('#tabs button:has-text("MELODY")'); await page.click('#chordMode'); await page.click('#keysGrid .cell >> nth=' + (11 * 16 + 5));
+    await page.click('#rollKeys'); await page.click('#chordMode'); await page.click('#rollGrid .cell >> nth=' + (11 * 16 + 5));
     check((await page.evaluate(() => window.__beets.state.patterns[0].keys[5].slice().sort((a, b) => a - b).join())) === '0,2,4', 'chord mode places a three-note chord');
-    await page.click('#keysGrid .cell >> nth=' + (11 * 16 + 5));
+    await page.click('#rollGrid .cell >> nth=' + (11 * 16 + 5));
     check((await page.evaluate(() => window.__beets.state.patterns[0].keys[5].length)) === 0, 'tapping the chord again removes it');
-    await page.click('#tabs button:has-text("DRUMS")'); await page.selectOption('#style', 'HOUSE'); await page.click('#applyStyle');
+    check(await page.evaluate(() => { const tags = [...document.querySelectorAll('#rollGrid .key .tag')].map(e => e.textContent); return tags.filter(t => t.includes('ROOT')).length === 2 && tags.filter(t => t.includes('CHORD')).length >= 2 && document.querySelectorAll('#rollGrid .cell.tone').length > 0; }), 'the piano roll marks the root and the chord rows');
+    await page.click('#tabs button:has-text("CHANNEL RACK")');
+    check(await page.evaluate(() => { const S = window.__beets.state, lanes = [...document.querySelectorAll('#drumGrid .lane')]; return lanes.length === 32 && lanes.slice(0, 16).every((d, i) => d.classList.contains('on') === (S.patterns[0].bass[i] >= 0)) && lanes.slice(16).every((d, i) => d.classList.contains('on') === (S.patterns[0].keys[i].length > 0)); }), 'the rack lanes mirror the bass and melody notes');
+    await page.selectOption('#style', 'HOUSE'); await page.click('#learn');
+    check(await page.evaluate(() => { const S = window.__beets.state, want = window.__beets.STYLES.HOUSE.rows.reduce((n, r) => n + r.length, 0); return document.querySelectorAll('#drumGrid .cell.ghost').length === want; }), 'SHOW WHERE HITS GO marks every hit of the chosen style');
+    await page.click('#learn');
+    await page.click('#drumGrid .name .m >> nth=0');
+    check(await page.evaluate(() => window.__beets.state.rowMute[0]) === 1, 'the M button mutes a drum row');
+    await page.click('#drumGrid .name .m >> nth=0'); await page.selectOption('#style', 'HOUSE'); await page.click('#applyStyle');
     check(await page.evaluate(() => { const S = window.__beets.state; return S.bpm === 124 && S.kit === 'HOUSE' && S.patterns[0].drums[0].join('') === '1000100010001000'; }), 'WRITE BEAT sets the kit, the tempo and four-on-the-floor kicks');
     await page.click('#undo');
     check(await page.evaluate(() => { const S = window.__beets.state; return S.bpm === 140 && S.kit === 'TRAP'; }), 'UNDO takes it back');
@@ -135,10 +160,18 @@ const section = name => console.log(name);
     await page.click('#patBtns button >> nth=2');
     check(await page.evaluate(() => window.__beets.state.pat) === 2, 'pattern buttons switch pattern');
     await page.click('#tabs button:has-text("THEORY")'); await page.click('#wAll');
-    check(await page.evaluate(() => { const S = window.__beets.state; return S.songMode && S.song.join() === '0,1,2,3' && S.patterns.every(p => p.bass[0] >= 0); }), 'WRITE ALL fills four patterns and turns on song mode');
-    await page.click('#tabs button:has-text("MELODY")'); await page.selectOption('#scale', 'BLUES'); await page.click('#tabs button:has-text("THEORY")');
+    check(await page.evaluate(() => { const S = window.__beets.state; return S.songMode && S.song.join() === '0,1,2,3' && S.patterns.every(p => p.bass[0] >= 0) && document.querySelector('#modeSong').getAttribute('aria-pressed') === 'true'; }), 'WRITE ALL fills four patterns and switches to SONG');
+    check(await page.evaluate(() => [...document.querySelectorAll('#steps li')].filter(l => l.classList.contains('done')).length) === 4, 'the guide ticks off drums, bass, melody and arrangement');
+    await page.click('#tabs button:has-text("PLAYLIST")'); await page.click('#song .clip button >> nth=0');
+    check(await page.evaluate(() => window.__beets.state.song[0]) === 2, 'tapping a playlist bar paints it with the selected pattern');
+    await page.click('#modePat');
+    check(await page.evaluate(() => window.__beets.state.songMode) === false, 'PAT and SONG switch what plays');
+    await page.click('#modeSong'); await page.click('#play'); await page.waitForTimeout(900);
+    check(/^\d+\.\d\.\d$/.test(await page.evaluate(() => document.querySelector('#pos b').textContent)) && await page.evaluate(() => document.querySelectorAll('#song .clip.now').length) === 1, 'the position display and the playlist follow playback');
+    await page.click('#play');
+    await page.click('#tabs button:has-text("PIANO ROLL")'); await page.selectOption('#scale', 'BLUES'); await page.click('#tabs button:has-text("THEORY")');
     check(await page.evaluate(() => document.querySelector('#wChords').disabled && document.querySelector('#chords p') !== null), 'scales without standard chords say so and switch the chord tools off');
-    await page.click('#tabs button:has-text("MIX")'); await page.fill('#f-KICK', '30'); await page.click('#mixer button >> nth=5');
+    await page.click('#tabs button:has-text("MIXER")'); await page.fill('#f-KICK', '30'); await page.click('#mixer button >> nth=5');
     check(await page.evaluate(() => { const S = window.__beets.state; return S.vol[0] === 30 && S.mute[5] === 1; }), 'faders and mutes work');
   }
 
@@ -147,7 +180,7 @@ const section = name => console.log(name);
     const saved = await page.evaluate(() => JSON.stringify(window.__beets.state));
     await page.reload(); await page.waitForFunction(() => window.__beets);
     check(await page.evaluate(() => JSON.stringify(window.__beets.state)) === saved, 'the beat is still there after a reload');
-    await page.click('#tabs button:has-text("SONG")'); await page.click('#copyCode');
+    await page.click('#tabs button:has-text("FILE")'); await page.click('#copyCode');
     const code = await page.inputValue('#code');
     await page.click('#demo'); await page.fill('#code', code); await page.click('#loadCode');
     check(await page.evaluate(() => JSON.stringify(window.__beets.state)) === saved, 'a beat code brings the whole beat back');
@@ -160,7 +193,7 @@ const section = name => console.log(name);
     await page.evaluate(() => { localStorage.setItem('beets-go-v1', '{broken'); }); await page.reload(); await page.waitForFunction(() => window.__beets);
     check(await page.evaluate(() => window.__beets.valid(window.__beets.state)), 'corrupt saved data falls back to the demo beat');
     if (encoderLoaded) {
-      await page.click('#tabs button:has-text("SONG")');
+      await page.click('#tabs button:has-text("FILE")');
       const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#export')]);
       const file = await download.path(), bytes = fs.readFileSync(file);
       const mpegSync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0;
@@ -173,7 +206,7 @@ const section = name => console.log(name);
   await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.__beets);
   for (const [w, h, name] of [[390, 844, 'phone'], [768, 1024, 'tablet'], [1440, 900, 'desktop']]) {
     await page.setViewportSize({ width: w, height: h });
-    for (const tab of ['DRUMS', 'BASS', 'MELODY', 'THEORY', 'MIX', 'SONG']) {
+    for (const tab of ['CHANNEL RACK', 'PIANO ROLL', 'PLAYLIST', 'MIXER', 'THEORY', 'FILE']) {
       await page.click(`#tabs button:has-text("${tab}")`);
       const m = await page.evaluate(() => {
         const small = [...document.querySelectorAll('button, select, input[type=range]')].filter(e => e.offsetParent && (e.getBoundingClientRect().height < 43.5 || (e.tagName === 'BUTTON' && e.getBoundingClientRect().width < 43.5))).length;
@@ -182,10 +215,12 @@ const section = name => console.log(name);
       check(m.overflow <= 0, `${name} ${tab}: no sideways page scroll (${m.overflow}px over)`);
       check(m.small === 0, `${name} ${tab}: every control is at least 44px (${m.small} too small)`);
     }
-    await page.click('#tabs button:has-text("DRUMS")');
+    await page.click('#tabs button:has-text("CHANNEL RACK")');
     if (shots) await page.screenshot({ path: path.join(shots, `beets-go-${name}.png`), fullPage: true });
   }
-  if (shots) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('#tabs button:has-text("THEORY")'); await page.screenshot({ path: path.join(shots, 'beets-go-phone-theory.png'), fullPage: true }); }
+  if (shots) { await page.setViewportSize({ width: 390, height: 844 }); for (const [tab, name] of [['PIANO ROLL', 'roll'], ['MIXER', 'mixer'], ['PLAYLIST', 'playlist']]) { await page.click(`#tabs button:has-text("${tab}")`); await page.screenshot({ path: path.join(shots, `beets-go-phone-${name}.png`), fullPage: true }); }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const [tab, name] of [['PIANO ROLL', 'roll'], ['MIXER', 'mixer'], ['PLAYLIST', 'playlist']]) { await page.click(`#tabs button:has-text("${tab}")`); await page.screenshot({ path: path.join(shots, `beets-go-desktop-${name}.png`), fullPage: true }); } }
 
   check(errors.length === 0, 'no console errors: ' + errors.slice(0, 3).join(' | '));
   console.log(`\n${passed} checks passed, ${failed} failed\n${failed === 0 ? 'PASS' : 'FAIL'}`);

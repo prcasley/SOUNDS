@@ -72,3 +72,14 @@ Oracle is 664 high and is all displays: three panels above, four below.
 - The HUD status line ends in a blinking cursor.
 
 Motion reacts to the audio. Nothing flashes, and nothing animates faster than the music.
+
+## BEETS GO (web)
+
+The browser studio uses the same colours, type and glass panels, built in CSS. Its own rules:
+
+- Views follow DAW convention: transport bar on top, then channel rack, piano roll, playlist and mixer.
+- Step squares are at least 44 px. Beats are shown three ways: a numbered ruler, alternating shading
+  per beat, and a cyan edge on each downbeat.
+- Patterns A to D have one colour each (purple, cyan, amber, pink) and always show their letter.
+- Meaning never rests on colour alone: guide marks are dashed squares with a dot, done steps carry a
+  tick, the next step an arrow, and piano-roll rows are labelled ROOT or CHORD in words.

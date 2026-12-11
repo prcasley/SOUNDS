@@ -46,6 +46,10 @@ Four plugins, one look: Specter (makes sounds), Warden (mixes a track), Monarch 
 
 - One self-contained file, `web/beets-go/index.html`, also published as a Claude artifact. It is the first
   step of end goal 3 (in a browser). Its sounds are a JavaScript re-creation, not the C++ engines.
+- The owner asked (2026-12-11) for a layout closer to FL Studio or Ableton, kept simple, with more guidance
+  on making a beat properly. It uses the views DAWs share (transport, channel rack, piano roll, playlist,
+  mixer) in our own theme. Do not copy another product's actual artwork, icons or colour scheme.
+- The guide (`coach()`) must keep telling a beginner what to do next in whichever view is open.
 - Keep it a single file with no build step. The only outside resources are Google Fonts and the lamejs MP3
   encoder from jsdelivr; an artifact's content policy blocks most other hosts.
 - Inside an artifact, files can only be saved through the `downloads` capability, which does not accept WAV.
